@@ -343,7 +343,11 @@ var EX = {
               cue: 'The last exercise of Monday, done after all the pressing, so it runs lighter than Friday\'s pushdown and keeps its own record. Elbows pinned, full lockout, take sets close to failure.' },
   shrug:    { n: 'Dumbbell Shrug', eq: 'db', type: 'dp', range: [10, 15], inc: 5, rest: 90, rir: '1', start: 80, m: { traps: 1 },
               cue: 'Stand tall with the dumbbells at your sides. Shrug straight up toward the ears, pause a second at the top, lower all the way. No rolling the shoulders. Use straps if grip gives out first. Weight is per hand.' },
-  hammer:   { n: 'Hammer Curl', eq: 'db', type: 'dp', range: [8, 15], inc: 5, rest: 90, rir: '0–1', m: { biceps: 1 },
+  wristcurl: { n: 'Dumbbell Wrist Curl', eq: 'db', type: 'dp', range: [12, 20], inc: 5, rest: 60, rir: '0–1', start: 25, m: { forearms: 1 },
+              cue: 'Forearm on your thigh or a bench, palm up, wrist just past the edge. Let the dumbbell roll down to your fingertips for a full stretch, then curl the wrist up as far as it goes. Slow and controlled; the burn is the point. Weight is per hand.' },
+  revcurl:  { n: 'Reverse Dumbbell Curl', eq: 'db', type: 'dp', range: [10, 15], inc: 5, rest: 75, rir: '0–1', start: 25, m: { forearms: 1, biceps: 0.5 },
+              cue: 'Palms facing down, elbows pinned to your sides, curl up without letting the wrists bend back. Trains the top of the forearm and the brachioradialis, the muscle that makes the forearm look thick from the side. Weight is per hand.' },
+  hammer:   { n: 'Hammer Curl', eq: 'db', type: 'dp', range: [8, 15], inc: 5, rest: 90, rir: '0–1', m: { biceps: 1, forearms: 0.5 },
               cue: 'Neutral grip for the brachialis and forearm. Weight is per arm.' },
   dbcurl:   { n: 'Standing Dumbbell Curl', eq: 'db', type: 'dp', range: [8, 15], inc: 5, rest: 75, rir: '0–1', start: 35, m: { biceps: 1 },
               cue: 'Palms up, both arms together or alternating. Keep the elbows by your sides, lower all the way to straight arms, no swinging. Weight is per arm.' },
@@ -364,12 +368,12 @@ var EX = {
 var ROT = [
   { id: 'chestA', dow: 1, name: 'Chest A', tag: 'Heavy bench, then chest volume, side delts and extra triceps',
     items: [['bench', 4], ['incdb', 3], ['dbfly', 2], ['latraise', 3], ['ohtri', 3], ['pushdownfin', 2]] },
-  { id: 'backA', dow: 2, name: 'Back A', tag: 'Pulldowns and heavy rows, traps, rear delts, biceps',
-    items: [['pulldown', 4], ['dbrow', 3], ['shrug', 3], ['reardb', 3], ['hammer', 3], ['inccurl', 3]] },
+  { id: 'backA', dow: 2, name: 'Back A', tag: 'Pulldowns and heavy rows, traps, rear delts, biceps and forearms',
+    items: [['pulldown', 4], ['dbrow', 3], ['shrug', 3], ['reardb', 3], ['hammer', 3], ['inccurl', 3], ['wristcurl', 3]] },
   { id: 'legsB', dow: 3, name: 'Legs: Hinge', tag: 'Romanian deadlift day, kept moderate mid-week',
     items: [['rdl', 3], ['legext', 3], ['legcurl', 3], ['calf', 3], ['crunch', 3]] },
-  { id: 'arms', dow: 4, opt: true, name: 'Biceps & Delts', tag: 'Optional. Delts, traps and biceps, no triceps so Friday\'s bench stays fresh. Or take the rest day',
-    items: [['latraise', 4], ['shrug', 3], ['hammer', 3], ['dbcurl', 3]] },
+  { id: 'arms', dow: 4, opt: true, name: 'Biceps & Delts', tag: 'Optional. Delts, traps, biceps and forearms, no triceps so Friday\'s bench stays fresh. Or take the rest day',
+    items: [['latraise', 4], ['shrug', 3], ['hammer', 3], ['dbcurl', 3], ['revcurl', 3]] },
   { id: 'chestB', dow: 5, name: 'Chest B', tag: 'Second bench day for volume, then incline and triceps',
     items: [['benchvol', 4], ['incbb', 3], ['dbfly', 2], ['latraise', 2], ['skull', 4], ['pushdown', 2]] },
   { id: 'backB', dow: 6, name: 'Back B', tag: 'Cable row to warm up, heavy dumbbell row second, then lats and the big biceps day',
@@ -397,7 +401,7 @@ var MUSCLES = [
   ['chest', 'Chest', 10, 20], ['back', 'Back', 10, 20], ['shoulders', 'Shoulders', 10, 20],
   ['biceps', 'Biceps', 10, 20], ['triceps', 'Triceps', 10, 20],
   ['quads', 'Quads', 6, 12], ['hams', 'Hamstrings', 6, 12], ['glutes', 'Glutes', 4, 10],
-  ['calves', 'Calves', 4, 10], ['traps', 'Traps', 3, 10], ['abs', 'Abs', 4, 10]
+  ['calves', 'Calves', 4, 10], ['traps', 'Traps', 3, 10], ['forearms', 'Forearms', 4, 10], ['abs', 'Abs', 4, 10]
 ];
 var VOL_MAX = 24;
 var DELOAD_AFTER = 33;   /* sessions, five to six weeks */
@@ -434,7 +438,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '27 Nov 2026, build 30';
+var VERSION = '1 Dec 2026, build 31';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1601,6 +1605,7 @@ function renderProgram() {
     '<h3>Rest long enough</h3><p>Resting more than a minute gives a small growth advantage, with little extra beyond about 90 seconds for size [9], and 3 minutes beat 1 minute for strength and size in trained men [10]. Each exercise card shows its rest: 3 minutes on top-set lifts, 2–2.5 on other compounds and 60–90 seconds on isolation work.</p>' +
     '<h3>Train muscles at long lengths</h3><p>Overhead triceps extensions grew the triceps substantially more than pushdowns over 12 weeks [11], and seated leg curls beat lying ones for the hamstrings [12]. The same reasoning picks deep incline pressing and RDLs. The direct evidence is strongest for triceps and hamstrings, and both studies used mostly untrained people. For biceps it is mixed: incline and preacher curls seem to grow different regions of the muscle, so the plan uses several curl types and does not bet on one.</p>' +
     '<h3>Warm up with purpose</h3><p>The part of a warm-up with the clearest support is the specific one: a few lighter sets of the lift you are about to do, building toward the working weight. In a systematic review of warm-ups for resistance training, specific sets at loads close to the working weight helped maximal strength and reps, while adding general activity on top gave mixed results [19]. So each session opens with a short general routine to raise body temperature and move the joints you are about to load, then ramp sets printed on the first lift, and a single feeler set before later heavy lifts. Long static stretches right before lifting can slightly reduce performance, so keep holds short and stretch properly after training.</p>' +
+    '<h3>Forearms</h3><p>Rows, curls and grip work train the forearms a little, but direct work is what grows them. Wrist curls train the flexors on the palm side through a full stretch, and reverse curls train the brachioradialis and extensors on top, which is most of what makes a forearm look thick. Both go at the end of a session, after the heavy pulling, so a tired grip costs nothing. How big forearms can get depends a lot on genetics, so judge them over months, not weeks.</p>' +
     '<h3>Testing your max</h3><p>When your estimate reaches the number you want to test, practise it first: for two Mondays, after the top set, work up to one heavy single at about 90% of the estimate, leaving a rep in the tank. In the week of the test, cut Friday\'s volume bench to two sets so you arrive fresh. Then on Monday warm up, take singles in 5–10 lb jumps, and stop at the first one that slows down badly. Log the best single as your top set and the app recalculates from it.</p>' +
     '<h3>Progress by reps, then load</h3><p>Adding reps at a fixed load and adding load at fixed reps produced similar growth over 8 weeks [13]. Double progression uses both, and it works with 5 lb jumps on small lifts.</p>' +
     '<h3>Deloads are optional</h3><p>A scheduled week off in the middle of a 9-week programme did not improve growth and slightly reduced strength gains in Coleman 2024 [14]. So the app offers a deload every five to six weeks and leaves the choice to how you feel. Training six or seven days in a row is fine while each muscle gets its two days of recovery, and Thursday is the day to drop when you feel run down.</p>' +
