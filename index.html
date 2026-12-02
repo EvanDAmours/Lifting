@@ -357,8 +357,8 @@ var EX = {
               cue: 'Push the hips back until the hamstrings are fully stretched, with a flat back. Stay in a range the hip tolerates.' },
   legext:   { n: 'Leg Extension', eq: 'machine', type: 'dp', range: [10, 15], inc: 5, rest: 90, rir: '0–1', m: { quads: 1 },
               cue: 'Lean the seat back if it adjusts. Quad work that puts no load through the hip.' },
-  legcurl:  { n: 'Seated Leg Curl', eq: 'machine', type: 'dp', range: [10, 15], inc: 5, rest: 90, rir: '0–1', start: 110, m: { hams: 1 },
-              cue: 'Seated rather than lying: the hip-flexed position grew the hamstrings more in Maeo 2021.' },
+  legcurl:  { n: 'Seated Leg Curl', eq: 'machine', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '0–1', start: 110, m: { hams: 1 },
+              cue: 'Seated rather than lying: the hip-flexed position keeps the hamstrings stretched and grew them more in Maeo 2021. Lean your torso forward slightly to deepen the stretch, keep the thigh pad snug, and end the set when your hips start lifting or the range shortens.' },
   calf:     { n: 'Standing Calf Raise', eq: 'machine', type: 'dp', range: [10, 15], inc: 10, rest: 75, rir: '0–1', start: 150, m: { calves: 1 },
               cue: 'Pause for a second in the deep stretch at the bottom of every rep.' },
   crunch:   { n: 'Machine Ab Crunch', eq: 'machine', type: 'dp', range: [10, 15], inc: 10, rest: 60, rir: '1', start: 70, m: { abs: 1 },
@@ -438,7 +438,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '1 Dec 2026, build 32';
+var VERSION = '2 Dec 2026, build 33';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
