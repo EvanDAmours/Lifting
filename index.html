@@ -353,6 +353,8 @@ var EX = {
               cue: 'Palms up, both arms together or alternating. Keep the elbows by your sides, lower all the way to straight arms, no swinging. Weight is per arm.' },
   preacher: { n: 'Preacher Curl', eq: 'bar', type: 'dp', range: [8, 12], inc: 5, rest: 75, rir: '0–1', start: 60, m: { biceps: 1 },
               cue: 'EZ bar or machine. Control the bottom half of the rep, where the load is hardest.' },
+  lyingcurl: { n: 'Lying Leg Curl', eq: 'machine', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '0–1', start: 110, m: { hams: 1 },
+              cue: 'Wednesday\'s hamstring exercise in place of the Romanian deadlift, which kept flaring your lower back. Hips pressed into the pad the whole time, full stretch at the bottom, curl until the pad nearly touches your glutes. No load on the spine.' },
   rdl:      { n: 'Barbell Romanian Deadlift', eq: 'barbell', type: 'dp', range: [8, 12], inc: 10, rest: 150, rir: '2', m: { hams: 1, glutes: 1 },
               cue: 'Push the hips back until the hamstrings are fully stretched, with a flat back. Stay in a range the hip tolerates.' },
   legext:   { n: 'Leg Extension', eq: 'machine', type: 'dp', range: [10, 15], inc: 5, rest: 90, rir: '0–1', m: { quads: 1 },
@@ -370,8 +372,8 @@ var ROT = [
     items: [['bench', 4], ['incdb', 3], ['dbfly', 2], ['latraise', 3], ['ohtri', 3], ['pushdownfin', 2]] },
   { id: 'backA', dow: 2, name: 'Back A', tag: 'Pulldowns and heavy rows, traps, rear delts, biceps and forearms',
     items: [['pulldown', 4], ['dbrow', 3], ['shrug', 3], ['reardb', 3], ['hammer', 3], ['inccurl', 3], ['wristcurl', 3]] },
-  { id: 'legsB', dow: 3, name: 'Legs: Hinge', tag: 'Romanian deadlift day, kept moderate mid-week',
-    items: [['rdl', 3], ['legext', 3], ['legcurl', 3], ['calf', 3], ['crunch', 3]] },
+  { id: 'legsB', dow: 3, name: 'Legs: Hamstrings', tag: 'Hamstrings and quads on machines, nothing loading the lower back',
+    items: [['lyingcurl', 3], ['legext', 3], ['legcurl', 3], ['calf', 3], ['crunch', 3]] },
   { id: 'arms', dow: 4, opt: true, name: 'Biceps & Delts', tag: 'Optional. Delts, traps, biceps and forearms, no triceps so Friday\'s bench stays fresh. Or take the rest day',
     items: [['latraise', 4], ['shrug', 3], ['hammer', 3], ['dbcurl', 3], ['revcurl', 3]] },
   { id: 'chestB', dow: 5, name: 'Chest B', tag: 'Second bench day for volume, then incline and triceps',
@@ -438,7 +440,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '2 Dec 2026, build 33';
+var VERSION = '4 Dec 2026, build 34';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1605,6 +1607,7 @@ function renderProgram() {
     '<h3>Rest long enough</h3><p>Resting more than a minute gives a small growth advantage, with little extra beyond about 90 seconds for size [9], and 3 minutes beat 1 minute for strength and size in trained men [10]. Each exercise card shows its rest: 3 minutes on top-set lifts, 2–2.5 on other compounds and 60–90 seconds on isolation work.</p>' +
     '<h3>Train muscles at long lengths</h3><p>Overhead triceps extensions grew the triceps substantially more than pushdowns over 12 weeks [11], and seated leg curls beat lying ones for the hamstrings [12]. The same reasoning picks deep incline pressing and RDLs. The direct evidence is strongest for triceps and hamstrings, and both studies used mostly untrained people. For biceps it is mixed: incline and preacher curls seem to grow different regions of the muscle, so the plan uses several curl types and does not bet on one.</p>' +
     '<h3>Warm up with purpose</h3><p>The part of a warm-up with the clearest support is the specific one: a few lighter sets of the lift you are about to do, building toward the working weight. In a systematic review of warm-ups for resistance training, specific sets at loads close to the working weight helped maximal strength and reps, while adding general activity on top gave mixed results [19]. So each session opens with a short general routine to raise body temperature and move the joints you are about to load, then ramp sets printed on the first lift, and a single feeler set before later heavy lifts. Long static stretches right before lifting can slightly reduce performance, so keep holds short and stretch properly after training.</p>' +
+    '<h3>No Romanian deadlifts for now</h3><p>Your log showed lower-back tightness on three hinge days in a row, one cut short and one with the RDL skipped, on top of squats, rows and standing shifts that also load the back. The RDL was the most back-heavy exercise that was not essential to your goals, so Wednesday now uses lying and seated leg curls instead. Leg curls grow the hamstrings well, including a part the RDL barely trains, so hamstring volume is unchanged. The cost is less glute work, which is not one of your priorities. If your back stays settled for a month or more, the RDL can come back.</p>' +
     '<h3>Forearms</h3><p>Rows, curls and grip work train the forearms a little, but direct work is what grows them. Wrist curls train the flexors on the palm side through a full stretch, and reverse curls train the brachioradialis and extensors on top, which is most of what makes a forearm look thick. Both go at the end of a session, after the heavy pulling, so a tired grip costs nothing. How big forearms can get depends a lot on genetics, so judge them over months, not weeks.</p>' +
     '<h3>Testing your max</h3><p>When your estimate reaches the number you want to test, practise it first: for two Mondays, after the top set, work up to one heavy single at about 90% of the estimate, leaving a rep in the tank. In the week of the test, cut Friday\'s volume bench to two sets so you arrive fresh. Then on Monday warm up, take singles in 5–10 lb jumps, and stop at the first one that slows down badly. Log the best single as your top set and the app recalculates from it.</p>' +
     '<h3>Progress by reps, then load</h3><p>Adding reps at a fixed load and adding load at fixed reps produced similar growth over 8 weeks [13]. Double progression uses both, and it works with 5 lb jumps on small lifts.</p>' +
