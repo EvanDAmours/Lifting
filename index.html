@@ -319,6 +319,8 @@ var EX = {
               cue: 'Lower under control to the upper chest. When all 3 sets reach 10 reps, the load goes up.' },
   incdb:    { n: 'Incline Dumbbell Press', eq: 'db', type: 'dp', range: [8, 12], inc: 5, rest: 150, rir: '1–2', m: { chest: 1, triceps: 0.5, shoulders: 0.5 },
               cue: 'Bench on setting 4. Let the dumbbells travel deep for a full stretch at the bottom.' },
+  cablefly: { n: 'Cable Fly', eq: 'cable', type: 'dp', range: [10, 15], inc: 5, rest: 90, rir: '0–1', start: 25, m: { chest: 1 },
+              cue: 'Stand between the cable towers, handles at about shoulder height, one foot forward. Soft elbows, let the handles pull your arms back until the chest is fully stretched, then hug them together in front of your chest. Keeps tension on the chest the whole way, unlike a dumbbell fly. Weight is per side. If the cables are taken, the pec deck works the same way.' },
   dbfly:    { n: 'Dumbbell Fly', eq: 'db', type: 'dp', range: [10, 15], inc: 5, rest: 90, rir: '0–1', start: 35, m: { chest: 1 },
               cue: 'Flat or slightly inclined bench, so you never wait for a machine. Slight bend in the elbows, lower until the chest is deeply stretched, then squeeze up to just short of the top, where the tension drops off. Weight is per hand.' },
   pecdeck:  { n: 'Pec Deck', eq: 'machine', type: 'dp', range: [10, 15], inc: 5, rest: 90, rir: '0–1', m: { chest: 1 },
@@ -377,7 +379,7 @@ var EX = {
 
 var ROT = [
   { id: 'chestA', dow: 1, name: 'Chest A', tag: 'Heavy bench, then chest volume, side delts and extra triceps',
-    items: [['bench', 4], ['incdb', 3], ['dbfly', 2], ['latraise', 3], ['ohtri', 3], ['pushdownfin', 2]] },
+    items: [['bench', 4], ['incdb', 3], ['cablefly', 2], ['latraise', 3], ['ohtri', 3], ['pushdownfin', 2]] },
   { id: 'backA', dow: 2, name: 'Back A', tag: 'Pulldowns and heavy rows, traps, rear delts, biceps and forearms',
     items: [['pulldown', 4], ['dbrow', 3], ['shrug', 3], ['reardb', 3], ['hammer', 3], ['inccurl', 3], ['wristcurl', 3]] },
   { id: 'legsB', dow: 3, name: 'Legs: Hamstrings', tag: 'Hamstrings and quads on machines, nothing loading the lower back',
@@ -385,7 +387,7 @@ var ROT = [
   { id: 'arms', dow: 4, opt: true, name: 'Biceps & Delts', tag: 'Optional. Delts, traps, biceps and forearms, no triceps so Friday\'s bench stays fresh. Or take the rest day',
     items: [['latraise', 4], ['shrug', 3], ['hammer', 3], ['dbcurl', 3], ['revcurl', 3]] },
   { id: 'chestB', dow: 5, name: 'Chest B', tag: 'Second bench day for volume, then incline and triceps',
-    items: [['benchvol', 4], ['incbb', 3], ['dbfly', 2], ['latraise', 2], ['skull', 4], ['pushdown', 2]] },
+    items: [['benchvol', 4], ['incbb', 3], ['cablefly', 2], ['latraise', 2], ['skull', 4], ['pushdown', 2]] },
   { id: 'backB', dow: 6, name: 'Back B', tag: 'Cable row to warm up, heavy dumbbell row second, then lats and the big biceps day',
     items: [['cablerow', 3], ['dbrow', 3], ['pulldownb', 3], ['reardelt', 2], ['latraise', 3], ['preacher', 3], ['dbcurlfin', 3]] },
   { id: 'legsA', dow: 0, name: 'Legs: Squat', tag: 'Your main leg session, on the day you are most recovered',
@@ -448,7 +450,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '4 Dec 2026, build 35';
+var VERSION = '4 Dec 2026, build 36';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1605,7 +1607,7 @@ function renderProgram() {
     '<dt>Stalled</dt><dd>On bench and squat, three sessions at one top-set load with no added rep steps back about 5%. On other lifts it takes six sessions at one load since your last deload, with your best recent reps going backwards, before stepping back one equipment notch. Holding a load while reps creep up still builds muscle, so the app is patient. Reps already at the top of the range never count against you, and nothing resets straight after a deload.</dd>' +
     '<dt>After a jump</dt><dd>On small lifts the next dumbbell can be a big step, so curls use a wide 8–15 range. Landing a little under the range right after a jump keeps the new load and builds reps from there. Hitting the top of the range with 2 or more reps to spare beyond the target moves you up by more than one step.</dd>' +
     '<dt>Skipped</dt><dd>An exercise you skip, or a deload session, changes nothing. The next time you do the lift it picks up from your last real session.</dd>' +
-    '<dt>Two days</dt><dd>A lift you do on two days, like the dumbbell fly on Monday and Friday, is progressed from the same day\'s history, because it comes at a different point in each session and fatigue differs. If that day has no recent record, the other day\'s is used.</dd>' +
+    '<dt>Two days</dt><dd>A lift you do on two days, like the cable fly on Monday and Friday, is progressed from the same day\'s history, because it comes at a different point in each session and fatigue differs. If that day has no recent record, the other day\'s is used.</dd>' +
     '<dt>Easy days</dt><dd>Tick Easy day before saving when you keep a session light on purpose. It is logged and counts toward your weekly sets, but the next loads come from your last normal session. A past session can be marked from History with Edit.</dd>' +
     '<dt>Other schemes</dt><dd>Everything you log is kept. If you run a lift on a different scheme, say heavy 5s or high-rep sets, the next load is worked out from what that session and your recent sessions show you can do, counting reps in reserve, and brought back to the planned rep range.</dd>' +
     '<dt>Your call</dt><dd>The weight boxes are editable. Whatever you log becomes the basis for next time, and a saved session can be corrected on the History tab.</dd></dl></div>';
