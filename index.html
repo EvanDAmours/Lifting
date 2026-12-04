@@ -84,8 +84,8 @@ h1, h2, h3, p { margin: 0; }
 .num { font-variant-numeric: tabular-nums; }
 
 .nav { position: fixed; inset: auto 0 0 0; z-index: 9; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.nav-in { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.nav a { display: block; text-align: center; padding: 14px 1px 12px; text-decoration: none; color: var(--ink-3); font-family: var(--font-display); font-weight: 600; font-size: clamp(0.8rem, 3.6vw, 1.05rem); letter-spacing: 0.03em; overflow: hidden; text-transform: uppercase; white-space: nowrap; border-top: 3px solid transparent; margin-top: -1px; }
+.nav-in { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.nav a { display: block; text-align: center; padding: 14px 1px 12px; text-decoration: none; color: var(--ink-3); font-family: var(--font-display); font-weight: 600; font-size: clamp(0.8rem, 3.6vw, 1.05rem); letter-spacing: 0.01em; overflow: hidden; text-transform: uppercase; white-space: nowrap; border-top: 3px solid transparent; margin-top: -1px; }
 .nav a[aria-current="page"] { color: var(--accent); border-top-color: var(--accent); }
 
 .hero { display: flex; flex-direction: column; gap: 10px; }
@@ -247,6 +247,12 @@ table.data th { color: var(--ink-3); font-weight: 500; }
 .hist .h-actions { margin-top: 10px; display: flex; justify-content: flex-end; gap: 8px; }
 
 .prog-sess { display: flex; flex-direction: column; gap: 4px; }
+.mob-row { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); }
+.mob-row .done { height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-3); font-size: 1.1rem; font-weight: 700; }
+.mob-row.is-done .done { background: var(--good); border-color: var(--good); color: var(--surface); }
+.mob-row.is-done .mob-name { color: var(--ink-3); text-decoration: line-through; }
+.mob-row details.how summary { color: var(--ink); font-weight: 400; padding-top: 9px; }
+.mob-name { font-weight: 600; }
 .prog-sess h3 { font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; letter-spacing: 0.03em; text-transform: uppercase; }
 .prog-sess .tagline { color: var(--ink-3); font-size: 0.85rem; margin-bottom: 4px; }
 .prog-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 0.92rem; }
@@ -277,6 +283,7 @@ textarea.io { width: 100%; min-height: 120px; border: 1px solid var(--line); bor
   <section class="view" id="v-history" hidden></section>
   <section class="view" id="v-progress" hidden></section>
   <section class="view" id="v-program" hidden></section>
+  <section class="view" id="v-mobility" hidden></section>
   <section class="view" id="v-data" hidden></section>
 </main>
 
@@ -288,6 +295,7 @@ textarea.io { width: 100%; min-height: 120px; border: 1px solid var(--line); bor
     <a href="#history" data-tab="history">History</a>
     <a href="#progress" data-tab="progress">Progress</a>
     <a href="#program" data-tab="program">Program</a>
+    <a href="#mobility" data-tab="mobility">Mobility</a>
     <a href="#data" data-tab="data">Data</a>
   </div>
 </nav>
@@ -440,7 +448,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '4 Dec 2026, build 34';
+var VERSION = '4 Dec 2026, build 35';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -449,7 +457,7 @@ var RETIRED = {
   dbpress: { n: 'Seated Dumbbell Shoulder Press', m: { shoulders: 1, triceps: 0.5 } }
 };
 function exInfo(id) { return EX[id] || RETIRED[id] || { n: id, m: {} }; }
-function defMeta() { return { deloadUntil: '', snooze: 0, bw: [], lastBackup: '', updatedAt: 0, resetAt: 0, deleted: {} }; }
+function defMeta() { return { deloadUntil: '', snooze: 0, bw: [], lastBackup: '', updatedAt: 0, resetAt: 0, deleted: {}, mob: [], mobOff: [] }; }
 var S = { meta: defMeta(), sessions: [] };
 var drafts = {};
 var curSid = null, summary = null, chartEx = 'bench', storageOK = true, renderedDay = '';
@@ -496,11 +504,13 @@ function cleanBW(list) {
   });
   return Object.keys(by).sort().map(function (d) { return by[d]; });
 }
+function cleanDays(list) { var by = {}; (Array.isArray(list) ? list : []).forEach(function (x) { if (x && typeof x.d === 'string' && ISO.test(x.d) && Number(x.t) > 0 && (!by[x.d] || by[x.d].t < Number(x.t))) by[x.d] = { d: x.d, t: Number(x.t) }; }); return Object.keys(by).sort().slice(-400).map(function (d) { return by[d]; }); }
 function cleanMeta(m) {
   var o = defMeta(); if (!m || typeof m !== 'object') return o;
   if (typeof m.deloadUntil === 'string' && ISO.test(m.deloadUntil)) o.deloadUntil = m.deloadUntil;
   if (typeof m.lastBackup === 'string' && ISO.test(m.lastBackup)) o.lastBackup = m.lastBackup;
   o.snooze = Number(m.snooze) || 0; o.updatedAt = Number(m.updatedAt) || 0; o.bw = cleanBW(m.bw); o.resetAt = Number(m.resetAt) || 0;
+  o.mob = cleanDays(m.mob); o.mobOff = cleanDays(m.mobOff);
   if (m.deleted && typeof m.deleted === 'object' && !Array.isArray(m.deleted)) Object.keys(m.deleted).forEach(function (k) { if (IDRE.test(k) && Number(m.deleted[k]) > 0) o.deleted[k] = Number(m.deleted[k]); });
   return o;
 }
@@ -565,12 +575,18 @@ function mergeStates(a, b) {   /* a = this device, b = the other copy; ties go t
   (bm.bw || []).forEach(function (x) { bw[x.d] = x; });
   (am.bw || []).forEach(function (x) { if (!bw[x.d] || (x.t || 0) >= (bw[x.d].t || 0)) bw[x.d] = x; });
   m.bw = Object.keys(bw).sort().map(function (d) { return bw[d]; }).filter(function (x) { return !m.resetAt || (x.t || 0) > m.resetAt; });
+  /* mobility days: the latest mark or unmark for each day wins */
+  var on = cleanDays((am.mob || []).concat(bm.mob || [])), off = cleanDays((am.mobOff || []).concat(bm.mobOff || [])), offBy = {};
+  off.forEach(function (x) { offBy[x.d] = x.t; });
+  m.mob = on.filter(function (x) { return x.t > m.resetAt && !(offBy[x.d] >= x.t); });
+  m.mobOff = off.filter(function (x) { return x.t > m.resetAt; });
   return { meta: m, sessions: sessions };
 }
 function canon(st) {   /* one fixed text form of a log, so two copies can be compared */
   var del = {}; Object.keys(st.meta.deleted || {}).sort().forEach(function (k) { del[k] = st.meta.deleted[k]; });
   var m = st.meta;
   return JSON.stringify({ meta: { deloadUntil: m.deloadUntil || '', snooze: m.snooze || 0, lastBackup: m.lastBackup || '', updatedAt: m.updatedAt || 0, resetAt: m.resetAt || 0, deleted: del,
+      mob: (m.mob || []).map(function (x) { return [x.d, x.t]; }), mobOff: (m.mobOff || []).map(function (x) { return [x.d, x.t]; }),
       bw: (m.bw || []).slice().sort(function (x, y) { return x.d < y.d ? -1 : 1; }).map(function (x) { return [x.d, x.w, x.t || 0]; }) },
     sessions: st.sessions.slice().sort(function (x, y) { return x.id < y.id ? -1 : 1; }) });
 }
@@ -634,7 +650,7 @@ function runSync() {
       var merged = mergeStates(S, remote || { meta: defMeta(), sessions: [] }), cm = canon(merged);
       if (cm !== canon(S)) { S = merged; setStorageOK(lsWrite(LS_KEY, JSON.stringify(S))); gen++; pulled = true; }
       if (remote && cm === canon(remote)) return;
-      if (!remote && !merged.sessions.length && !(merged.meta.bw || []).length && !merged.meta.resetAt) return;   /* nothing worth creating a file for */
+      if (!remote && !merged.sessions.length && !(merged.meta.bw || []).length && !(merged.meta.mob || []).length && !merged.meta.resetAt) return;   /* nothing worth creating a file for */
       return writeRemote(cfg, merged, rem.sha).then(function (res) {
         if (res !== 'conflict') return;
         if (tries < 4) return attempt();
@@ -1637,6 +1653,66 @@ function renderProgram() {
   el.innerHTML = html;
 }
 
+/* ───────────── Mobility ─────────────
+   A daily 10-minute routine for the neck, upper back, hips and lower back. Days done are kept in meta.mob and sync like
+   the rest of the log; the per-exercise ticks are a convenience for today only and stay on this device. */
+var MOB = [
+  { name: 'Foam roller', mins: 4, items: [
+    ['Upper back extension', '1 min', 'Roller across your upper back below the shoulder blades, hands behind your head, hips on the floor. Lean back over it for 2–3 seconds, then move it up an inch. 3–4 spots up to the base of the neck, never on the neck itself. A stiff upper back makes the neck do more of the turning.'],
+    ['Lats and side of the upper back', '30 s per side', 'Lie on your side with the roller under your armpit and that arm overhead. Roll slowly from armpit to mid-ribs.'],
+    ['Glutes', '30 s per side', 'Sit on the roller, cross one ankle over the other knee and lean toward the crossed side. Roll slowly and pause on tender spots.'],
+    ['Hamstrings', '30 s per side', 'Roller under one thigh, other leg crossed on top. Roll from just above the knee to just below the buttock. Tight hamstrings and glutes make the lower back work harder.'] ] },
+  { name: 'Broomstick', mins: 3, items: [
+    ['Shoulder pass-throughs', '10 slow reps', 'Wide grip, raise the stick overhead and down behind you, then back. Widen your grip if your elbows bend.'],
+    ['Thoracic rotations', '8 each way', 'Sit or kneel with the stick across the back of your shoulders. Hips still, rotate your upper body side to side, breathing out as you turn. Trains turning from the mid-back instead of the neck.'],
+    ['Stick hip hinge', '10 slow reps', 'Stick along your spine touching the back of your head, upper back and tailbone. Push your hips back until you feel your hamstrings, keeping all three points in contact.'] ] },
+  { name: 'Neck and lower back', mins: 3, items: [
+    ['Chin tucks', '10 × 3 s hold', 'Sit or stand tall and slide your head straight back into a double chin, without tilting it down. Strengthens the deep neck muscles, the part with the best evidence for long-running neck stiffness.'],
+    ['Gentle neck mobility', '5 each way, then 20 s per side', 'Slowly turn right and left, then tilt ear toward shoulder each way, staying short of the bunched feeling. Finish with a light 20 s stretch per side, hand resting on your head with no pulling.'],
+    ['Cat–cow, then child\'s pose', '8 reps, then 20–30 s', 'On hands and knees, slowly round then arch your back. Finish sitting back on your heels with arms out in front.'] ] }
+];
+var MOB_DAY_KEY = 'liftledger.mobday.v1';
+function mobDays() { return (S.meta.mob || []).map(function (x) { return x.d; }); }
+function mobTicks() { var t = parse(lsRead(MOB_DAY_KEY) || ''); return t && t.d === todayISO() && Array.isArray(t.done) ? t.done : []; }
+function renderMobility() {
+  var el = $('#v-mobility'); if (!el) return;
+  var today = todayISO(), days = mobDays(), doneToday = days.indexOf(today) >= 0, ticks = mobTicks(), n = 0, last7 = 0;
+  for (var i = 0; i < 7; i++) if (days.indexOf(addDays(today, -i)) >= 0) last7++;
+  var html = '<h2 class="h-sec">Daily mobility</h2><p class="sub">About 10 minutes for the neck, upper back, hips and lower back. Daily is what makes it work.</p>' +
+    '<div class="card mob-status"><div class="goal-num"><span class="goal-v">' + last7 + '<small>of the last 7 days</small></span>' +
+    '<span class="goal-left">' + (doneToday ? 'Done today' : 'Not done today') + '</span></div>' +
+    '<div class="row-btns"><button type="button" class="btn' + (doneToday ? '' : ' primary') + '" data-act="mob-done">' + (doneToday ? 'Undo today' : 'Mark today done') + '</button></div></div>';
+  MOB.forEach(function (b, bi) {
+    html += '<div class="card prog-sess"><h3>' + esc(b.name) + '</h3><p class="tagline">' + b.mins + ' minutes</p>' + b.items.map(function (it, ii) {
+      var key = bi + '.' + ii, on = ticks.indexOf(key) >= 0; n++;
+      return '<div class="mob-row' + (on ? ' is-done' : '') + '"><button type="button" class="done" data-act="mob-tick" data-k="' + key + '" aria-pressed="' + on + '" aria-label="Tick ' + esc(it[0]) + '">✓</button>' +
+        '<details class="how"><summary><span class="mob-name">' + n + '. ' + esc(it[0]) + '</span> <span class="muted small">' + esc(it[1]) + '</span></summary><p>' + esc(it[2]) + '</p></details></div>';
+    }).join('') + '</div>';
+  });
+  html += '<div class="note-box warn"><strong>Keep it safe</strong><span>Never put the roller directly under your neck or lower back. Everything should feel like a stretch or mild tension, never pain.</span>' +
+    '<span>See a physiotherapist if you get numbness, tingling or weakness in an arm or hand, headaches or dizziness, pain that spreads, or no clear improvement after 2–3 weeks of daily practice.</span></div>' +
+    '<p class="small muted">Rolling and stretching make tight areas feel looser and move better for a while; regular movement and the chin tucks are what help longer term. Keep screens at eye level at work, change position often, and use a pillow that keeps your neck level with your spine.</p>';
+  el.innerHTML = html;
+}
+function setMobDone(on) {
+  var t = Date.now(), d = todayISO();
+  S.meta.mob = (S.meta.mob || []).filter(function (x) { return x.d !== d; });
+  if (on) S.meta.mob.push({ d: d, t: t }); else S.meta.mobOff = (S.meta.mobOff || []).filter(function (x) { return x.d !== d; }).concat([{ d: d, t: t }]);
+  if (on) S.meta.mobOff = (S.meta.mobOff || []).filter(function (x) { return x.d !== d; });
+  saveMeta();
+}
+function mobilityClick(e) {
+  var b = e.target.closest ? e.target.closest('[data-act]') : null; if (!b) return;
+  if (b.dataset.act === 'mob-done') { var was = mobDays().indexOf(todayISO()) >= 0; setMobDone(!was); renderMobility(); toast(was ? 'Today unmarked.' : 'Mobility done for today.'); return; }
+  if (b.dataset.act === 'mob-tick') {
+    var t = mobTicks(), k = b.dataset.k, i = t.indexOf(k); if (i >= 0) t.splice(i, 1); else t.push(k);
+    lsWrite(MOB_DAY_KEY, JSON.stringify({ d: todayISO(), done: t }));
+    var total = 0; MOB.forEach(function (bl) { total += bl.items.length; });
+    if (t.length === total && mobDays().indexOf(todayISO()) < 0) { setMobDone(true); renderMobility(); toast('All done. Marked for today.'); return; }
+    var row = b.closest('.mob-row'); row.classList.toggle('is-done', i < 0); b.setAttribute('aria-pressed', i < 0 ? 'true' : 'false');
+  }
+}
+
 /* ───────────── Data ───────────── */
 function summaryText() {
   var out = ['LIFT LEDGER LOG (all weights in lb), exported ' + todayISO(), goalLine(), 'Up next: ' + sessById(defaultSid()).name + (isDeload() ? ' (deload week)' : ''), ''];
@@ -1745,7 +1821,7 @@ function dataClick(e) {
 }
 
 /* ───────────── Shell ───────────── */
-var TABS = ['today', 'history', 'progress', 'program', 'data'];
+var TABS = ['today', 'history', 'progress', 'program', 'mobility', 'data'];
 function showTab() {
   var t = (location.hash || '').replace('#', ''); if (TABS.indexOf(t) < 0) t = 'today';
   TABS.forEach(function (n) { $('#v-' + n).hidden = n !== t; });
@@ -1759,9 +1835,9 @@ function fitNav() {
   var links = [].slice.call(document.querySelectorAll('.nav a')); if (!links.length) return;
   links.forEach(function (a) { a.style.fontSize = ''; });
   var size = parseFloat(getComputedStyle(links[0]).fontSize) || 14;
-  while (size > 9 && links.some(function (a) { return a.scrollWidth > a.clientWidth; })) { size -= 0.5; links.forEach(function (a) { a.style.fontSize = size + 'px'; }); }
+  while (size > 7.5 && links.some(function (a) { return a.scrollWidth > a.clientWidth; })) { size -= 0.5; links.forEach(function (a) { a.style.fontSize = size + 'px'; }); }
 }
-function renderAll() { renderedDay = todayISO(); renderToday(); renderHistory(); renderProgress(); renderProgram(); renderData(); }
+function renderAll() { renderedDay = todayISO(); renderToday(); renderHistory(); renderProgress(); renderProgram(); renderMobility(); renderData(); }
 /* A page left open overnight (the home-screen app rarely reloads) moves on to the new day's session. */
 function dayCheck() {
   if (todayISO() === renderedDay) return;
@@ -1783,6 +1859,7 @@ function start() {
   $('#v-history').addEventListener('change', function (e) { if (e.target.id === 'hist-ex') { histFilter = e.target.value; renderHistory(); } });
   $('#v-progress').addEventListener('change', function (e) { if (e.target.id === 'chart-ex') { chartEx = e.target.value; renderProgress(); } });
   $('#v-program').addEventListener('click', todayClick);
+  $('#v-mobility').addEventListener('click', mobilityClick);
   $('#v-data').addEventListener('click', dataClick);
   $('#v-data').addEventListener('change', dataChange);
   window.addEventListener('hashchange', showTab);
