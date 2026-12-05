@@ -20,16 +20,20 @@
 <style>
 /* Layout: one phone-width column, sticky brand bar on top, fixed tab bar on the bottom, the workout as a stack of set-entry cards. */
 :root {
-  --bg: #edf0f4;
+  --bg: #f3f4f7;
   --surface: #ffffff;
-  --surface-2: #e3e8ef;
-  --ink: #121924;
-  --ink-2: #485468;
-  --ink-3: #6f7b8e;
-  --line: #d2d9e3;
-  --accent: #1d4ed0;
+  --surface-2: #eef0f4;
+  --ink: #0d121b;
+  --ink-2: #4a5468;
+  --ink-3: #7a8497;
+  --line: #e2e6ed;
+  --accent: #2b4fe0;
   --accent-ink: #ffffff;
-  --accent-soft: #dce6fc;
+  --accent-soft: #e6ecfd;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.06);
+  --shadow-lift: 0 2px 6px rgba(43, 79, 224, 0.18), 0 10px 24px rgba(43, 79, 224, 0.16);
+  --glass: rgba(243, 244, 247, 0.82);
+  --card-edge: transparent;
   --good: #14733a;
   --good-soft: #d9f2e2;
   --warn: #8f5a06;
@@ -41,15 +45,19 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0e1218; --surface: #171d27; --surface-2: #222a37; --ink: #e8edf4; --ink-2: #a8b3c4; --ink-3: #7c889c;
-    --line: #2b3444; --accent: #82a6ff; --accent-ink: #0a1020; --accent-soft: #1b2a4f;
+    --bg: #0a0d12; --surface: #13181f; --surface-2: #1b212b; --ink: #edf1f7; --ink-2: #a9b3c3; --ink-3: #7b8699;
+    --line: #232b37; --accent: #8aa6ff; --accent-ink: #0a1020; --accent-soft: #18233f;
+    --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.35); --shadow-lift: 0 8px 22px rgba(138, 166, 255, 0.18);
+    --glass: rgba(10, 13, 18, 0.78); --card-edge: #1f2631;
     --good: #5bd98a; --good-soft: #12331f; --warn: #f2bd4b; --warn-soft: #3a2c0b; --bad: #ff8782; --bad-soft: #401716;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0e1218; --surface: #171d27; --surface-2: #222a37; --ink: #e8edf4; --ink-2: #a8b3c4; --ink-3: #7c889c;
-  --line: #2b3444; --accent: #82a6ff; --accent-ink: #0a1020; --accent-soft: #1b2a4f;
+  --bg: #0a0d12; --surface: #13181f; --surface-2: #1b212b; --ink: #edf1f7; --ink-2: #a9b3c3; --ink-3: #7b8699;
+  --line: #232b37; --accent: #8aa6ff; --accent-ink: #0a1020; --accent-soft: #18233f;
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.35); --shadow-lift: 0 8px 22px rgba(138, 166, 255, 0.18);
+  --glass: rgba(10, 13, 18, 0.78); --card-edge: #1f2631;
   --good: #5bd98a; --good-soft: #12331f; --warn: #f2bd4b; --warn-soft: #3a2c0b; --bad: #ff8782; --bad-soft: #401716;
   color-scheme: dark;
 }
@@ -268,6 +276,81 @@ table.data th { color: var(--ink-3); font-weight: 500; }
 .rule dd { margin: 0; color: var(--ink-2); }
 textarea.io { width: 100%; min-height: 120px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 10px; font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 @media (prefers-reduced-motion: no-preference) { .set .done, .btn { transition: background-color 0.12s ease; } }
+
+/* ── Polish layer: glass bars, soft elevated cards, quieter inputs, a proper tab bar. ── */
+body { font-size: 16px; letter-spacing: 0.005em; -webkit-font-smoothing: antialiased; }
+body::before { background: var(--glass); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); }
+.top { background: var(--glass); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); border-bottom-color: var(--line); }
+.top-in { padding-block: 12px; }
+.brand { font-size: 1.32rem; letter-spacing: 0.06em; }
+.brand small { font-size: 0.7rem; letter-spacing: 0.03em; margin-top: 2px; }
+.sync { padding: 5px 11px; font-size: 0.72rem; letter-spacing: 0.02em; }
+.wrap { padding-block: 20px 140px; }
+.view { gap: 16px; }
+.h-sec { font-size: 1.12rem; letter-spacing: 0.08em; margin-top: 14px; color: var(--ink); }
+.sub { line-height: 1.5; }
+
+.card { border: 1px solid var(--card-edge); border-radius: 18px; padding: 16px; box-shadow: var(--shadow); gap: 12px; }
+.note-box { border-radius: 16px; padding: 14px 16px; line-height: 1.45; }
+
+/* hero: eyebrow, big session name, date as a pill, session chips on one scrollable row */
+.hero { gap: 8px; }
+.hero > .sub:first-child { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+.hero-title { font-size: 2.7rem; letter-spacing: 0.015em; }
+.hero-row { margin-top: 4px; }
+.hero-row input[type="date"] { height: 38px; border: 0; border-radius: 999px; padding: 0 14px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink); }
+.picker { flex-wrap: nowrap; overflow-x: auto; gap: 8px; margin: 6px calc(-1 * max(16px, env(safe-area-inset-left, 0px))) 0; padding: 4px max(16px, env(safe-area-inset-left, 0px)) 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+.picker::-webkit-scrollbar { display: none; }
+.pick { flex: none; scroll-snap-align: start; border: 0; background: var(--surface); box-shadow: var(--shadow); padding: 9px 14px; font-size: 0.84rem; color: var(--ink-2); white-space: nowrap; }
+.pick[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
+
+/* exercise cards */
+.ex-name { font-size: 1.1rem; letter-spacing: -0.005em; }
+.ex-scheme { font-size: 0.84rem; color: var(--ink-3); margin-top: 3px; }
+.ex-note { font-size: 0.86rem; line-height: 1.45; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.chip { font-size: 0.72rem; padding: 4px 10px; letter-spacing: 0.01em; }
+.set-labels { font-size: 0.66rem; letter-spacing: 0.12em; }
+.set input, .set select { height: 46px; border: 1px solid transparent; border-radius: 12px; background: var(--surface-2); font-size: 18px; font-weight: 600; transition: border-color 0.12s ease, background-color 0.12s ease; }
+.set select { font-weight: 500; font-size: 16px; }
+.set input:focus, .set select:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+.set .tag { font-size: 0.9rem; text-align: center; }
+.set .tag.top { color: var(--accent-ink); background: var(--accent); border-radius: 8px; padding: 3px 0; font-size: 0.78rem; letter-spacing: 0.08em; }
+.set .done { height: 46px; border-radius: 12px; border: 0; background: var(--surface-2); }
+.set.is-done .done { background: var(--good); box-shadow: 0 4px 12px rgba(20, 115, 58, 0.25); }
+.set.is-done input, .set.is-done select { background: var(--good-soft); }
+.ex-meta { font-size: 0.8rem; gap: 3px; }
+.ex-actions .btn.sm { border: 0; background: var(--surface-2); border-radius: 10px; }
+details.how summary { list-style: none; }
+details.how summary::-webkit-details-marker { display: none; }
+details.how summary::before { content: "+"; display: inline-block; width: 1em; font-weight: 700; }
+details.how[open] summary::before { content: "−"; }
+
+/* buttons */
+.btn { border-radius: 12px; min-height: 42px; transition: transform 0.08s ease, background-color 0.12s ease; }
+.btn:active { transform: scale(0.98); }
+.btn.primary { box-shadow: var(--shadow-lift); }
+.btn.big { min-height: 56px; border-radius: 16px; font-size: 1.3rem; letter-spacing: 0.08em; }
+.finish textarea, .finish input, .field, .bw-form input, .chart-card select { border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+
+/* tiles, goal, history */
+.tile { border: 1px solid var(--card-edge); border-radius: 16px; box-shadow: var(--shadow); padding: 14px; }
+.goal-v { font-size: 3rem; }
+.goal-track { height: 10px; border-radius: 999px; }
+.goal-fill { border-radius: 999px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #8fb0ff)); }
+.hist details { border: 1px solid var(--card-edge); border-radius: 16px; box-shadow: var(--shadow); padding: 12px 16px; }
+.cal-day { border-radius: 10px; }
+.cal-day.has { box-shadow: 0 3px 10px rgba(43, 79, 224, 0.22); }
+
+/* tab bar: glass, icons over labels */
+.nav { background: var(--glass); -webkit-backdrop-filter: saturate(1.4) blur(16px); backdrop-filter: saturate(1.4) blur(16px); border-top: 1px solid var(--line); }
+.nav a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 0 8px; border-top: 0; margin-top: 0; font-family: var(--font-body); font-weight: 600; font-size: 0.66rem; letter-spacing: 0.02em; text-transform: none; color: var(--ink-3); position: relative; }
+.nav a svg { width: 24px; height: 24px; transition: transform 0.15s ease; }
+.nav a[aria-current="page"] { color: var(--accent); }
+.nav a[aria-current="page"] svg { transform: translateY(-1px); stroke-width: 2.2; }
+.nav a[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+.mob-row .done { border: 0; border-radius: 12px; background: var(--surface-2); }
+.mob-row.is-done .done { background: var(--good); box-shadow: 0 4px 12px rgba(20, 115, 58, 0.25); }
+@media (prefers-reduced-motion: reduce) { .btn, .nav a svg, .set input, .set select { transition: none; } .btn:active { transform: none; } }
 </style>
 
 <header class="top">
@@ -291,12 +374,12 @@ textarea.io { width: 100%; min-height: 120px; border: 1px solid var(--line); bor
 
 <nav class="nav" aria-label="Sections">
   <div class="nav-in">
-    <a href="#today" data-tab="today">Today</a>
-    <a href="#history" data-tab="history">History</a>
-    <a href="#progress" data-tab="progress">Progress</a>
-    <a href="#program" data-tab="program">Program</a>
-    <a href="#mobility" data-tab="mobility">Mobility</a>
-    <a href="#data" data-tab="data">Data</a>
+    <a href="#today" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg><span>Today</span></a>
+    <a href="#history" data-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>History</span></a>
+    <a href="#progress" data-tab="progress"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M5 15l4.5-4.5 3.5 3L19 7"/><path d="M15 7h4v4"/></svg><span>Progress</span></a>
+    <a href="#program" data-tab="program"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h3"/></svg><span>Program</span></a>
+    <a href="#mobility" data-tab="mobility"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.8" r="1.8"/><path d="M5 9.5l7 1.5 7-1.5M12 11v4.5M12 15.5l-3.5 5M12 15.5l3.5 5"/></svg><span>Mobility</span></a>
+    <a href="#data" data-tab="data"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="2.8"/><path d="M5 6v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12v6c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-6"/></svg><span>Data</span></a>
   </div>
 </nav>
 
@@ -450,7 +533,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '4 Dec 2026, build 36';
+var VERSION = '5 Dec 2026, build 37';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
