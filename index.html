@@ -159,7 +159,7 @@ select.field { height: 46px; }
 .file-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; cursor: pointer; }
 .file-btn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .file-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-#warn { margin-bottom: 14px; }
+#warn, #update { margin-bottom: 14px; }
 details.how summary { cursor: pointer; font-size: 0.85rem; color: var(--accent); font-weight: 600; }
 details.how p { font-size: 0.88rem; color: var(--ink-2); margin-top: 6px; }
 details.warm summary { cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; list-style: none; }
@@ -361,6 +361,7 @@ details.how[open] summary::before { content: "−"; }
 </header>
 
 <main class="wrap">
+  <div class="note-box info update-box" id="update" role="status" hidden><strong>Update available</strong><span id="update-text">A newer version of the app is ready. Anything you have entered is kept.</span><div class="row-btns"><button type="button" class="btn primary" id="update-now">Update now</button><button type="button" class="btn" id="update-later">Later</button></div></div>
   <div class="note-box bad" id="warn" role="alert" hidden><strong>This browser is not saving your log</strong><span>Private browsing or a full device can block saving, and anything you enter would be lost when the page closes. Open the page in a normal browser window. If you have sessions here already, go to Data and copy a backup before you leave.</span></div>
   <section class="view" id="v-today"></section>
   <section class="view" id="v-history" hidden></section>
@@ -533,7 +534,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '5 Dec 2026, build 37';
+var VERSION = '5 Dec 2026, build 38';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1835,7 +1836,8 @@ function renderData() {
     '<div class="row-btns"><button type="button" class="btn" data-act="copy-summary">Copy training summary</button></div>' +
     '<h2 class="h-sec">Start over</h2><p class="sub">Deletes every logged session and bodyweight entry. Your starting numbers stay.</p>' +
     '<div class="row-btns"><button type="button" class="btn danger" data-act="reset">Delete all logged data</button></div>' +
-    '<p class="small muted">Version ' + VERSION + '</p>';
+    '<h2 class="h-sec">App version</h2><p class="sub">Version ' + VERSION + '. The app checks for a newer version whenever you open it and offers a one-tap update; you never need to remove it from your home screen.</p>' +
+    '<div class="row-btns"><button type="button" class="btn" data-act="check-update">Check for updates</button></div>';
 }
 function copyText(txt) {
   function fallback() { var io = $('#io'); if (io) { io.value = txt; io.focus(); io.select(); } toast('Copy is blocked here. The text is selected in the box, copy it from there.'); }
@@ -1869,6 +1871,7 @@ function dataChange(e) {
 function dataClick(e) {
   var b = e.target.closest ? e.target.closest('[data-act]') : null; if (!b) return;
   var act = b.dataset.act, io = $('#io');
+  if (act === 'check-update') { checkUpdate(true); return; }
   if (act === 'sync-connect') {
     var errEl = $('#sync-error'); errEl.textContent = 'Checking the repo and token.'; b.disabled = true;
     connectSync($('#sync-repo').value, $('#sync-token').value).then(function () {
@@ -1924,6 +1927,27 @@ function fitNav() {
 }
 function renderAll() { renderedDay = todayISO(); renderToday(); renderHistory(); renderProgress(); renderProgram(); renderMobility(); renderData(); }
 /* A page left open overnight (the home-screen app rarely reloads) moves on to the new day's session. */
+/* ───────────── Updates ─────────────
+   A home-screen web app keeps showing the copy it loaded. This asks the server for the current page, compares build numbers,
+   and offers a one-tap reload that skips any cached copy. Entries in progress are saved on the device, so nothing is lost. */
+var upd = { at: 0, busy: false, dismissed: 0, latest: 0 };
+function buildOf(text) { var m = String(text).match(/var VERSION = '[^']*build (\d+)'/); return m ? Number(m[1]) : 0; }
+var MY_BUILD = buildOf("var VERSION = '" + VERSION + "'");
+function checkUpdate(manual) {
+  if (upd.busy || !/^https?:$/.test(location.protocol)) { if (manual) toast('Updates can only be checked on the live site.'); return; }
+  upd.busy = true; upd.at = Date.now();
+  fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('http'); return r.text(); }).then(function (t) {
+    upd.busy = false;
+    var latest = buildOf(t); upd.latest = latest;
+    if (latest > MY_BUILD) {
+      if (manual || upd.dismissed !== latest) { $('#update-text').textContent = 'Build ' + latest + ' is ready (you have build ' + MY_BUILD + '). Anything you have entered is kept.'; $('#update').hidden = false; }
+    } else if (manual) toast('You are on the latest version, build ' + MY_BUILD + '.');
+  }, function () { upd.busy = false; if (manual) toast('Could not check for updates. Check your connection and try again.'); });
+}
+function applyUpdate() {
+  saveDrafts();
+  location.replace(location.pathname + '?v=' + Date.now() + location.hash);
+}
 function dayCheck() {
   if (todayISO() === renderedDay) return;
   var d = drafts[curSid];
@@ -1933,6 +1957,9 @@ function dayCheck() {
 
 function start() {
   storageOK = storageWorks(); renderWarn();
+  $('#update-now').addEventListener('click', applyUpdate);
+  $('#update-later').addEventListener('click', function () { $('#update').hidden = true; upd.dismissed = upd.latest; });
+  setTimeout(function () { checkUpdate(false); }, 1500);
   loadSyncCfg();
   loadLocal();
   renderAll(); showTab(); fitNav();
@@ -1949,7 +1976,7 @@ function start() {
   $('#v-data').addEventListener('change', dataChange);
   window.addEventListener('hashchange', showTab);
   var rz = null; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { fitNav(); if (!$('#v-progress').hidden) drawCharts(); }, 150); });
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { dayCheck(); if (sync.cfg && Date.now() - sync.at > 60000) runSync(); } });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { dayCheck(); if (sync.cfg && Date.now() - sync.at > 60000) runSync(); if (Date.now() - upd.at > 10 * 60000) checkUpdate(false); } });
   window.addEventListener('online', function () { if (sync.cfg) runSync(); });
   setSync(sync.state); if (sync.cfg) runSync();
   window.addEventListener('pageshow', dayCheck); window.addEventListener('focus', dayCheck);
