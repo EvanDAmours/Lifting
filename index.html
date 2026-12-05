@@ -350,13 +350,15 @@ details.how[open] summary::before { content: "−"; }
 .nav a[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
 .mob-row .done { border: 0; border-radius: 12px; background: var(--surface-2); }
 .mob-row.is-done .done { background: var(--good); box-shadow: 0 4px 12px rgba(20, 115, 58, 0.25); }
+.top-pills { display: flex; align-items: center; gap: 6px; }
+.clock { font-size: 0.78rem; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: var(--ink); color: var(--bg); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
 @media (prefers-reduced-motion: reduce) { .btn, .nav a svg, .set input, .set select { transition: none; } .btn:active { transform: none; } }
 </style>
 
 <header class="top">
   <div class="top-in">
     <div class="brand">Lift Ledger<small>Powerbuilding, upper-body bias</small></div>
-    <span class="sync" id="syncpill" role="status" hidden></span>
+    <span class="top-pills"><span class="clock" id="clock" role="timer" aria-label="Session time" hidden></span><span class="sync" id="syncpill" role="status" hidden></span></span>
   </div>
 </header>
 
@@ -534,7 +536,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '5 Dec 2026, build 38';
+var VERSION = '5 Dec 2026, build 39';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -578,6 +580,7 @@ function cleanSession(s) {
   if (!entries.length) return null;
   var out = { id: s.id, t: Number(s.t) || 0, date: s.date, sid: typeof s.sid === 'string' ? s.sid.slice(0, 40) : '', name: typeof s.name === 'string' ? s.name.slice(0, 60) : '', deload: !!s.deload, entries: entries, note: typeof s.note === 'string' ? s.note.slice(0, 2000) : '' };
   if (s.easy) out.easy = true;
+  if (Number(s.dur) >= 60 && Number(s.dur) <= 6 * 3600) out.dur = Math.round(Number(s.dur));   /* session length in seconds */
   if (Number(s.u) > 0) out.u = Number(s.u);   /* when it was last edited */
   return out;
 }
@@ -1011,7 +1014,7 @@ function fixDraft(d, key) {
   var today = todayISO(), date = (typeof d.date === 'string' && ISO.test(d.date)) ? d.date : today;
   return { sid: typeof d.sid === 'string' ? d.sid : '', editId: edit ? d.editId : undefined, name: typeof d.name === 'string' ? d.name : '', date: date,
     started: (typeof d.started === 'string' && ISO.test(d.started)) ? d.started : date, deload: !!d.deload, order: order, n: n, rows: rows, skip: skip,
-    note: typeof d.note === 'string' ? d.note : '', bw: d.bw == null ? '' : String(d.bw), easy: !!d.easy, touched: true, gen: 0 };
+    note: typeof d.note === 'string' ? d.note : '', bw: d.bw == null ? '' : String(d.bw), easy: !!d.easy, startedAt: Number(d.startedAt) > 0 ? Number(d.startedAt) : 0, touched: true, gen: 0 };
 }
 function getDraft(sid) {
   var d = drafts[sid], today = todayISO();
@@ -1241,6 +1244,7 @@ function todayInput(e) {
   var rowEl = t.closest ? t.closest('.set') : null; if (!rowEl || !t.dataset.f) return;
   var exId = rowEl.dataset.ex, rows = d.rows[exId], r = rows && rows[+rowEl.dataset.i]; if (!r) return;
   r[t.dataset.f] = t.value;
+  if (t.dataset.f === 'r' && t.value !== '') startClock(d);
   if (r.k === 'top' && e.type === 'change' && (t.dataset.f === 'r' || t.dataset.f === 'rir')) boFromTop(d, exId);
   if (t.dataset.f === 'w') {
     r.we = true;
@@ -1275,6 +1279,7 @@ function todayClick(e) {
     if (!r.done && r.r === '' && r.tr) { var box = $('[data-f="r"]', rowEl); if (box) box.focus(); toast('Enter the reps you got, anywhere from ' + r.tr.replace('–', ' to ') + '.'); return; }
     r.done = !r.done;
     if (r.done && r.r === '' && r.t) { r.r = String(r.t); $('[data-f="r"]', rowEl).value = r.r; if (r.k === 'top') boFromTop(d, exId); }
+    if (r.done) startClock(d);
     rowEl.classList.toggle('is-done', r.done); b.setAttribute('aria-pressed', r.done ? 'true' : 'false');
     touch(d);
     return;
@@ -1337,6 +1342,8 @@ function finish(btn) {
   });
   var s = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), date: d.date, sid: sess.id, name: sess.name, deload: !!d.deload, entries: c.entries, note: (d.note || '').slice(0, 2000) };
   if (d.easy && !d.deload) s.easy = true;
+  var dur = d.startedAt ? Math.round((Date.now() - d.startedAt) / 1000) : 0;
+  if (dur >= 60 && dur <= 6 * 3600) s.dur = dur;   /* left out if the sheet sat open for hours */
   S.sessions.push(s);
   if (bwv) addBW(s.date, bwv, true);
   delete drafts[d.sid]; saveDrafts(); gen++; saveMeta();
@@ -1345,7 +1352,7 @@ function finish(btn) {
     var p = plan(e.ex, before[e.ex].n, false, d.sid);
     if (p.w > before[e.ex].w) ups.push(EX[e.ex].n + ': ' + fmtW(before[e.ex].w) + ' → ' + fmtW(p.w) + ' lb');
   });
-  summary = { title: sess.name + ' saved for ' + fmtDate(s.date, true) + '.', prs: s.easy ? [] : prs, ups: s.easy ? [] : ups, deload: !!d.deload, easy: !!s.easy };
+  summary = { title: sess.name + ' saved for ' + fmtDate(s.date, true) + (s.dur ? ', ' + fmtDur(s.dur) : '') + '.', prs: s.easy ? [] : prs, ups: s.easy ? [] : ups, deload: !!d.deload, easy: !!s.easy };
   curSid = null;
   renderAll(); window.scrollTo(0, 0);
   if (!storageOK) toast('Not saved to this device. See the warning at the top.');
@@ -1643,9 +1650,10 @@ function renderHistory() {
   } else {
     html += '<div class="hist">' + ss.map(function (s) {
       var n = s.entries.reduce(function (a, e) { return a + e.sets.length; }, 0), nb = bests[s.id] ? Object.keys(bests[s.id]).length : 0;
-      return '<details id="h-' + esc(s.id) + '"><summary><span>' + fmtDate(s.date, true) + ' · ' + esc(s.name || 'Session') + (s.deload ? ' (deload)' : s.easy ? ' (easy day)' : '') + '</span><span>' + n + ' sets' + (nb ? ' · ' + nb + (nb === 1 ? ' best' : ' bests') : '') + '</span></summary><dl>' +
+      return '<details id="h-' + esc(s.id) + '"><summary><span>' + fmtDate(s.date, true) + ' · ' + esc(s.name || 'Session') + (s.deload ? ' (deload)' : s.easy ? ' (easy day)' : '') + '</span><span>' + (s.dur ? fmtDur(s.dur) + ' · ' : '') + n + ' sets' + (nb ? ' · ' + nb + (nb === 1 ? ' best' : ' bests') : '') + '</span></summary><dl>' +
         s.entries.map(function (e) { return '<div><dt>' + esc(exInfo(e.ex).n) + (bests[s.id] && bests[s.id][e.ex] ? ' <span class="chip up">New best</span>' : '') + '</dt><dd>' + esc(fmtSets(e.sets)) + '</dd></div>'; }).join('') +
         (bwBy[s.date] ? '<div><dt>Bodyweight</dt><dd>' + bwBy[s.date] + ' lb</dd></div>' : '') +
+        (s.dur ? '<div><dt>Session length</dt><dd>' + fmtDur(s.dur) + '</dd></div>' : '') +
         (s.note ? '<div><dt>Notes</dt><dd>' + esc(s.note) + '</dd></div>' : '') + '</dl>' +
         '<div class="h-actions"><button type="button" class="btn" data-act="edit" data-id="' + esc(s.id) + '">Edit</button><button type="button" class="btn danger" data-act="del" data-id="' + esc(s.id) + '">Delete session</button></div></details>';
     }).join('') +
@@ -1805,7 +1813,7 @@ function summaryText() {
   var ss = sorted().slice(-12);
   if (!ss.length) out.push('No sessions logged yet.');
   ss.forEach(function (s) {
-    out.push(s.date + '  ' + (s.name || s.sid) + (s.deload ? ' (deload)' : s.easy ? ' (easy day)' : ''));
+    out.push(s.date + '  ' + (s.name || s.sid) + (s.deload ? ' (deload)' : s.easy ? ' (easy day)' : '') + (s.dur ? ', ' + fmtDur(s.dur) : ''));
     s.entries.forEach(function (e) {
       out.push('  ' + exInfo(e.ex).n + ': ' + e.sets.map(function (x) { return fmtW(x.w) + 'x' + x.r + (x.rir != null ? ' @' + x.rir + 'RIR' : ''); }).join(', '));
     });
@@ -1925,7 +1933,7 @@ function fitNav() {
   var size = parseFloat(getComputedStyle(links[0]).fontSize) || 14;
   while (size > 7.5 && links.some(function (a) { return a.scrollWidth > a.clientWidth; })) { size -= 0.5; links.forEach(function (a) { a.style.fontSize = size + 'px'; }); }
 }
-function renderAll() { renderedDay = todayISO(); renderToday(); renderHistory(); renderProgress(); renderProgram(); renderMobility(); renderData(); }
+function renderAll() { setTimeout(tickClock, 0); renderedDay = todayISO(); renderToday(); renderHistory(); renderProgress(); renderProgram(); renderMobility(); renderData(); }
 /* A page left open overnight (the home-screen app rarely reloads) moves on to the new day's session. */
 /* ───────────── Updates ─────────────
    A home-screen web app keeps showing the copy it loaded. This asks the server for the current page, compares build numbers,
@@ -1948,6 +1956,19 @@ function applyUpdate() {
   saveDrafts();
   location.replace(location.pathname + '?v=' + Date.now() + location.hash);
 }
+/* ───────────── Session clock ─────────────
+   Starts when the first set of a session is logged, shows in the header, and is saved with the session when you finish. */
+function fmtDur(sec) { var m = Math.round(sec / 60), h = Math.floor(m / 60); return h ? h + ' h ' + (m % 60) + ' min' : m + ' min'; }
+function fmtClock(sec) { sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, x = sec % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(x); }
+function startClock(d) { if (!d || d.editId || d.startedAt) return; d.startedAt = Date.now(); tickClock(); }
+function tickClock() {
+  var el = $('#clock'); if (!el) return;
+  var d = (drafts.__edit ? null : drafts[curSid]);
+  var run = d && d.startedAt && !d.editId && Date.now() - d.startedAt < 6 * 3600 * 1000;
+  el.hidden = !run;
+  if (run) el.textContent = fmtClock((Date.now() - d.startedAt) / 1000);
+}
+setInterval(function () { if (document.visibilityState !== 'hidden') tickClock(); }, 1000);
 function dayCheck() {
   if (todayISO() === renderedDay) return;
   var d = drafts[curSid];
