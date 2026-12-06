@@ -544,7 +544,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '6 Dec 2026, build 42';
+var VERSION = '6 Dec 2026, build 43';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1774,7 +1774,11 @@ var MOB = [
     ['Levator scapulae stretch', '2 × 30 s per side', 'Sitting, hold the seat with your right hand to keep that shoulder down. Turn your head about 45° to the left and look down toward your left armpit until you feel a pull from the back of the right side of your neck to the top of the shoulder blade. Rest your left hand on your head for a little more, without pulling. Then the other side. This targets the muscle that runs from the neck to the shoulder blade, a common source of neck pain that pulls into the upper and mid-back.'],
     ['Thread the needle', '6 slow reps, then 20 s each side', 'On hands and knees, slide your right arm under your body along the floor, letting your right shoulder and the side of your head lower toward the floor and your upper back turn. Come back up and reach that arm toward the ceiling. Hold the last rep low for 20 s. Then the left side. Moves the mid-back between the shoulder blades.'],
     ['Cat–cow, then child\'s pose', '8 reps, then 20–30 s', 'On hands and knees, slowly round then arch your back. Finish sitting back on your heels with arms out in front.'],
-    ['Doorway chest stretch', '2 × 30 s per side', 'Stand in a doorway with one forearm on the frame, elbow bent at a right angle and level with your shoulder. Step through with the same-side foot and turn your chest away from the arm until you feel a stretch across the front of the chest and shoulder. Keep the shoulder blade down and back, not shrugged. This one-arm version lengthened the pec minor, the small muscle that tips the shoulder forward, more than the other stretches tested (Borstad and Ludewig 2006).'] ] }
+    ['Doorway chest stretch', '2 × 30 s per side', 'Stand in a doorway with one forearm on the frame, elbow bent at a right angle and level with your shoulder. Step through with the same-side foot and turn your chest away from the arm until you feel a stretch across the front of the chest and shoulder. Keep the shoulder blade down and back, not shrugged. This one-arm version lengthened the pec minor, the small muscle that tips the shoulder forward, more than the other stretches tested (Borstad and Ludewig 2006).'] ] },
+  { name: 'Core', mins: 7, opt: true, when: '3–5 days a week, e.g. after leg days. Not needed to mark the day done.', items: [
+    ['Front plank', '3 × 20–40 s, 30–60 s rest', 'Forearms under shoulders, body in a straight line from head to heels. Ribs down, glutes squeezed, look at the floor a little ahead of your hands so your neck stays neutral. End the set when your hips sag or pike, not when the timer ends. Add about 5 s a week. Once 3 × 45 s is solid, make it harder instead of longer: squeeze glutes and fists hard and pull elbows toward toes for 10–15 s holds, or put your feet on a bench. Long holds add little.'],
+    ['Side plank', '2–3 × 15–30 s per side, 30 s rest', 'On one forearm, elbow under the shoulder, feet stacked or staggered, body straight from head to feet, hips up. Start from your knees if full side planks break form. Trains the side of the trunk that holds the spine steady when you carry or brace.'],
+    ['Bird dog', '2 × 6–8 per side, 5–10 s hold each', 'On hands and knees, reach one arm forward and the opposite leg back until both are level with your body, without your lower back arching or your hips tipping. Hold, return slowly, then the other side.'] ] }
 ];
 var MOB_DAY_KEY = 'liftledger.mobday.v1';
 function mobDays() { return (S.meta.mob || []).map(function (x) { return x.d; }); }
@@ -1783,12 +1787,12 @@ function renderMobility() {
   var el = $('#v-mobility'); if (!el) return;
   var today = todayISO(), days = mobDays(), doneToday = days.indexOf(today) >= 0, ticks = mobTicks(), n = 0, last7 = 0;
   for (var i = 0; i < 7; i++) if (days.indexOf(addDays(today, -i)) >= 0) last7++;
-  var html = '<h2 class="h-sec">Daily mobility</h2><p class="sub">About 14 minutes for the neck, chest, upper back, hips and lower back. Daily is what makes it work.</p>' +
+  var html = '<h2 class="h-sec">Daily mobility</h2><p class="sub">About 14 minutes for the neck, chest, upper back, hips and lower back. Daily is what makes it work. The core block is separate: 3–5 days a week.</p>' +
     '<div class="card mob-status"><div class="goal-num"><span class="goal-v">' + last7 + '<small>of the last 7 days</small></span>' +
     '<span class="goal-left">' + (doneToday ? 'Done today' : 'Not done today') + '</span></div>' +
     '<div class="row-btns"><button type="button" class="btn' + (doneToday ? '' : ' primary') + '" data-act="mob-done">' + (doneToday ? 'Undo today' : 'Mark today done') + '</button></div></div>';
   MOB.forEach(function (b, bi) {
-    html += '<div class="card prog-sess"><h3>' + esc(b.name) + '</h3><p class="tagline">' + b.mins + ' minutes</p>' + b.items.map(function (it, ii) {
+    html += '<div class="card prog-sess"><h3>' + esc(b.name) + '</h3><p class="tagline">' + b.mins + ' minutes' + (b.when ? ' · ' + esc(b.when) : '') + '</p>' + b.items.map(function (it, ii) {
       var key = bi + '.' + ii, on = ticks.indexOf(key) >= 0; n++;
       return '<div class="mob-row' + (on ? ' is-done' : '') + '"><button type="button" class="done" data-act="mob-tick" data-k="' + key + '" aria-pressed="' + on + '" aria-label="Tick ' + esc(it[0]) + '">✓</button>' +
         '<details class="how"><summary><span class="mob-name">' + n + '. ' + esc(it[0]) + '</span> <span class="muted small">' + esc(it[1]) + '</span></summary><p>' + esc(it[2]) + '</p></details></div>';
@@ -1812,8 +1816,8 @@ function mobilityClick(e) {
   if (b.dataset.act === 'mob-tick') {
     var t = mobTicks(), k = b.dataset.k, i = t.indexOf(k); if (i >= 0) t.splice(i, 1); else t.push(k);
     lsWrite(MOB_DAY_KEY, JSON.stringify({ d: todayISO(), done: t }));
-    var total = 0; MOB.forEach(function (bl) { total += bl.items.length; });
-    if (t.length === total && mobDays().indexOf(todayISO()) < 0) { setMobDone(true); renderMobility(); toast('All done. Marked for today.'); return; }
+    var total = 0, got = 0; MOB.forEach(function (bl, bi) { if (bl.opt) return; total += bl.items.length; bl.items.forEach(function (x, ii) { if (t.indexOf(bi + '.' + ii) >= 0) got++; }); });   /* the core block does not count toward the daily routine */
+    if (got === total && mobDays().indexOf(todayISO()) < 0) { setMobDone(true); renderMobility(); toast('All done. Marked for today.'); return; }
     var row = b.closest('.mob-row'); row.classList.toggle('is-done', i < 0); b.setAttribute('aria-pressed', i < 0 ? 'true' : 'false');
   }
 }
