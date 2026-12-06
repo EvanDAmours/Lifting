@@ -352,6 +352,8 @@ details.how[open] summary::before { content: "−"; }
 .mob-row.is-done .done { background: var(--good); box-shadow: 0 4px 12px rgba(20, 115, 58, 0.25); }
 .top-pills { display: flex; align-items: center; gap: 6px; }
 .clock { font-size: 0.78rem; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: var(--ink); color: var(--bg); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.su-pair { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+.su-form .su-help { margin: -4px 0 2px; }
 @media (prefers-reduced-motion: reduce) { .btn, .nav a svg, .set input, .set select { transition: none; } .btn:active { transform: none; } }
 </style>
 
@@ -396,7 +398,7 @@ details.how[open] summary::before { content: "−"; }
    m = muscles trained; 1 is a direct set, 0.5 an indirect one (fractional counting). */
 var EX = {
   bench:    { n: 'Barbell Bench Press', eq: 'barbell', type: 'top', range: [3, 5], bo: { pct: 0.925, e1: 0.82, range: [3, 5] }, inc: 5, rest: 180, rir: '1–2', m: { chest: 1, triceps: 0.5, shoulders: 0.5 },
-              cue: 'The lift the 315 goal runs on. One heavy top set, stopped 1–2 reps short of failure, then three back-off sets of 3–5 at about 92.5% of it, which should feel fast and leave 2–3 in reserve. Rest a full 3 minutes. Bench inside a rack with the safety arms set just below chest height, or use a spotter. To test a max, work up in singles and log the best one as the top set: the app recalculates from it.' },
+              cue: 'The lift your bench goal runs on. One heavy top set, stopped 1–2 reps short of failure, then three back-off sets of 3–5 at about 92.5% of it, which should feel fast and leave 2–3 in reserve. Rest a full 3 minutes. Bench inside a rack with the safety arms set just below chest height, or use a spotter. To test a max, work up in singles and log the best one as the top set: the app recalculates from it.' },
   benchvol: { n: 'Bench Press, volume day', eq: 'barbell', type: 'dp', range: [5, 7], inc: 5, rest: 180, rir: '2', start: 205, m: { chest: 1, triceps: 0.5, shoulders: 0.5 },
               cue: 'The second bench day of the week. Same grip and bar path as Monday, four crisp sets of 5–7 with 2 reps left in each. This day is for practice and muscle, so no grinding. Set the safety arms here too. When all four sets reach 7, the load goes up.' },
   squat:    { n: 'High-Bar Back Squat', eq: 'barbell', type: 'top', range: [3, 5], bo: { pct: 0.85, e1: 0.75, range: [5, 7] }, inc: 5, rest: 180, rir: '2', m: { quads: 1, glutes: 0.5 },
@@ -496,6 +498,7 @@ var BASE = { date: '2026-11-12', entries: {
   pecdeck:  [{ w: 145, r: 12 }],
   incdb:    [{ w: 60, r: 11 }, { w: 60, r: 11 }, { w: 60, r: 11 }]
 }, text: { incdb: '60 × 10–12, 3 sets' }, bw: { d: '2026-11-13', w: 173 } };
+var OWNER_BASE = BASE;   /* the original owner's numbers; anyone else sets their own on first run */
 
 var MUSCLES = [
   ['chest', 'Chest', 10, 20], ['back', 'Back', 10, 20], ['shoulders', 'Shoulders', 10, 20],
@@ -546,7 +549,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '6 Dec 2026, build 47';
+var VERSION = '6 Dec 2026, build 48';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -555,7 +558,7 @@ var RETIRED = {
   dbpress: { n: 'Seated Dumbbell Shoulder Press', m: { shoulders: 1, triceps: 0.5 } }
 };
 function exInfo(id) { return EX[id] || RETIRED[id] || { n: id, m: {} }; }
-function defMeta() { return { deloadUntil: '', snooze: 0, bw: [], lastBackup: '', updatedAt: 0, resetAt: 0, deleted: {}, mob: [], mobOff: [] }; }
+function defMeta() { return { deloadUntil: '', snooze: 0, bw: [], lastBackup: '', updatedAt: 0, resetAt: 0, deleted: {}, mob: [], mobOff: [], profile: null }; }
 var S = { meta: defMeta(), sessions: [] };
 var drafts = {};
 var curSid = null, summary = null, chartEx = 'bench', storageOK = true, renderedDay = '';
@@ -609,8 +612,19 @@ function cleanMeta(m) {
   if (typeof m.deloadUntil === 'string' && ISO.test(m.deloadUntil)) o.deloadUntil = m.deloadUntil;
   if (typeof m.lastBackup === 'string' && ISO.test(m.lastBackup)) o.lastBackup = m.lastBackup;
   o.snooze = Number(m.snooze) || 0; o.updatedAt = Number(m.updatedAt) || 0; o.bw = cleanBW(m.bw); o.resetAt = Number(m.resetAt) || 0;
-  o.mob = cleanDays(m.mob); o.mobOff = cleanDays(m.mobOff);
+  o.mob = cleanDays(m.mob); o.mobOff = cleanDays(m.mobOff); o.profile = cleanProfile(m.profile);
   if (m.deleted && typeof m.deleted === 'object' && !Array.isArray(m.deleted)) Object.keys(m.deleted).forEach(function (k) { if (IDRE.test(k) && Number(m.deleted[k]) > 0) o.deleted[k] = Number(m.deleted[k]); });
+  return o;
+}
+/* Starting numbers and goal for someone other than the original owner, entered on first run.
+   { owner: true } marks the original owner's log, which keeps the built-in numbers. */
+function cleanProfile(p) {
+  if (!p || typeof p !== 'object' || !(Number(p.t) > 0)) return null;
+  if (p.owner) return { owner: true, t: Number(p.t) };
+  var lift = function (x) { if (!x || typeof x !== 'object') return null; var w = Number(x.w), r = Math.round(Number(x.r)); return w >= 45 && w <= 1500 && r >= 1 && r <= 10 ? { w: w, r: r } : null; };
+  var o = { t: Number(p.t), date: typeof p.date === 'string' && ISO.test(p.date) ? p.date : '', bw: Math.round(Number(p.bw) * 10) / 10, bench: lift(p.bench), squat: lift(p.squat), goal: Math.round(Number(p.goal)) };
+  if (!o.date || !(o.bw >= 66 && o.bw < 1000) || !o.bench || !o.squat || !(o.goal >= 45 && o.goal <= 2000)) return null;
+  if (Number(p.best) >= 45 && Number(p.best) <= 2000) o.best = Math.round(Number(p.best));
   return o;
 }
 function cleanSessions(list) {
@@ -679,6 +693,7 @@ function mergeStates(a, b) {   /* a = this device, b = the other copy; ties go t
   off.forEach(function (x) { offBy[x.d] = x.t; });
   m.mob = on.filter(function (x) { return x.t > m.resetAt && !(offBy[x.d] >= x.t); });
   m.mobOff = off.filter(function (x) { return x.t > m.resetAt; });
+  m.profile = !bm.profile ? am.profile || null : !am.profile ? bm.profile : (bm.profile.t > am.profile.t ? bm.profile : am.profile);   /* the newer setup wins */
   return { meta: m, sessions: sessions };
 }
 function canon(st) {   /* one fixed text form of a log, so two copies can be compared */
@@ -686,7 +701,7 @@ function canon(st) {   /* one fixed text form of a log, so two copies can be com
   var m = st.meta;
   return JSON.stringify({ meta: { deloadUntil: m.deloadUntil || '', snooze: m.snooze || 0, lastBackup: m.lastBackup || '', updatedAt: m.updatedAt || 0, resetAt: m.resetAt || 0, deleted: del,
       mob: (m.mob || []).map(function (x) { return [x.d, x.t]; }), mobOff: (m.mobOff || []).map(function (x) { return [x.d, x.t]; }),
-      bw: (m.bw || []).slice().sort(function (x, y) { return x.d < y.d ? -1 : 1; }).map(function (x) { return [x.d, x.w, x.t || 0]; }) },
+      bw: (m.bw || []).slice().sort(function (x, y) { return x.d < y.d ? -1 : 1; }).map(function (x) { return [x.d, x.w, x.t || 0]; }), profile: m.profile || null },
     sessions: st.sessions.slice().sort(function (x, y) { return x.id < y.id ? -1 : 1; }) });
 }
 function syncErr(code, msg) { return { sync: true, code: code, msg: msg }; }
@@ -863,8 +878,11 @@ function plan(exId, n, deload, day) {
   var afterDeload = last && lastDeloadDate() > last.date;   /* a deload since this lift was last done: never reset straight after it */
   var w, status, note, tg = [];
   if (!last) {
-    w = ex.start; status = 'new';
+    w = startOf(exId); status = 'new';
     note = 'Starting estimate. Adjust it today so the first set lands in the rep range with about 2 reps left. After that the app sets the load.';
+  } else if (ex.type === 'top' && last.base && !isOwner()) {   /* first session after setup: a top set of 3–5 with 1–2 left, from the set you entered */
+    var e0 = e1rm(topOf(last).w, topOf(last).r); w = rnd(e0 / rmFactor(hi + 1)); status = 'new'; tg = [hi];
+    note = 'Worked out from the ' + fmtW(topOf(last).w) + ' × ' + topOf(last).r + ' you entered. Aim for ' + hi + ' reps with 1–2 left; the app takes over from what you log.';
   } else if (ex.type === 'top') {
     var top = topOf(last), prev = h[h.length - 2], good = null, q;
     for (q = h.length - 2; q >= Math.max(0, h.length - 4) && !good; q--) if (topOf(h[q]).r >= lo) good = topOf(h[q]);   /* last top set that was inside the range */
@@ -1166,6 +1184,8 @@ function warmHTML(sid) {
 }
 function relist(d) { var el = $('#today-list'); if (el) el.innerHTML = listHTML(d); }
 function renderToday() {
+  applyProfile();
+  if (needsSetup() || setupEdit) { $('#v-today').innerHTML = setupHTML(); suPreview(); return; }
   var el = $('#v-today'), def = defaultSid(), doneToday = loggedToday(), today = todayISO();
   if (!curSid) curSid = def;
   var d = cur(), edit = !!d.editId, sess = sessById(d.sid), html = '';
@@ -1214,7 +1234,7 @@ function renderToday() {
   html += '<div class="finish">' +
     (edit ? '' : '<label for="sess-bw">Bodyweight today, lb (optional)<input id="sess-bw" type="number" inputmode="decimal" step="any" min="0" value="' + esc(d.bw || '') + '"></label>') +
     (d.deload ? '' : '<label class="easy-row" for="sess-easy"><input type="checkbox" id="sess-easy"' + (d.easy ? ' checked' : '') + '><span><b>Easy day</b>, kept light on purpose (tired, sore, short on time). It is logged and counts toward your weekly sets, but your next loads ignore it.</span></label>') +
-    '<label for="sess-note">Notes (optional)<textarea id="sess-note" maxlength="2000" placeholder="Sleep, hip, anything worth remembering">' + esc(d.note || '') + '</textarea></label>' +
+    '<label for="sess-note">Notes (optional)<textarea id="sess-note" maxlength="2000" placeholder="Sleep, aches, anything worth remembering">' + esc(d.note || '') + '</textarea></label>' +
     '<button type="button" class="btn primary big" data-act="finish">' + (edit ? 'Save changes' : 'Finish and save') + '</button>' +
     (edit ? '' : '<button type="button" class="btn" data-act="clear-draft">Clear everything entered for this session</button>') + '</div>';
   el.innerHTML = html;
@@ -1238,6 +1258,7 @@ function boFromTop(d, exId) {
 }
 function todayInput(e) {
   var t = e.target; if (!t || !t.id && !(t.dataset && t.dataset.f)) return;
+  if (t.id && t.id.indexOf('su-') === 0) { suPreview(); return; }
   var d = cur();
   if (t.id === 'add-ex') {
     if (e.type === 'change' && t.value && EX[t.value] && d.order.indexOf(t.value) < 0) {
@@ -1270,6 +1291,9 @@ function todayInput(e) {
 function todayClick(e) {
   var b = e.target.closest ? e.target.closest('[data-act]') : null; if (!b) return;
   var act = b.dataset.act, d;
+  if (act === 'setup-save') { saveSetup(); return; }
+  if (act === 'setup-cancel') { setupEdit = false; renderToday(); location.hash = '#data'; return; }
+  if (act === 'setup-restore') { location.hash = '#data'; return; }
   if (act === 'pick') { curSid = b.dataset.sid; summary = null; renderToday(); window.scrollTo(0, 0); return; }
   if (act === 'dismiss-summary') { summary = null; renderToday(); return; }
   if (act === 'deload-start') { S.meta.deloadUntil = addDays(todayISO(), 6); gen++; saveMeta(); renderAll(); toast('Deload week started.'); return; }
@@ -1460,7 +1484,7 @@ function volumePlanned(withOptional) {
 /* ───────────── Bodyweight ───────────── */
 function bwSeries() {   /* starting weight plus everything logged; a logged entry on the same day wins */
   var by = {}, logged = S.meta.bw || [];
-  if (!logged.length) by[BASE.bw.d] = BASE.bw.w;
+  if (!logged.length && BASE.bw) by[BASE.bw.d] = BASE.bw.w;
   logged.forEach(function (b) { by[b.d] = b.w; });
   return Object.keys(by).sort().map(function (d) { return { d: d, w: by[d] }; });
 }
@@ -1536,13 +1560,14 @@ function goalHTML() {
     '<div class="goal-track" role="img" aria-label="Estimated max ' + Math.round(g.cur) + ' of ' + T + ' pounds"><div class="goal-fill" style="width:' + pos(g.cur) + '%"></div>' + (was ? '<div class="goal-mark" style="left:' + pos(GOAL.was) + '%"></div>' : '') + '</div>' +
     '<div class="goal-scale"><span>' + Math.round(base) + (base === g.start ? ' start' : '') + '</span>' + (was ? '<span class="goal-was" style="left:' + pos(GOAL.was) + '%">' + GOAL.was + ', your old best</span>' : '') + '<span>' + T + '</span></div>' +
     '<p class="sub">' + line + '</p>' +
-    (g.heaviest < T ? '<p class="small muted">At ' + fmtW(bwInfo().w) + ' lb, ' + T + ' is ' + (T / bwInfo().w).toFixed(2) + ' times your bodyweight. Your ' + GOAL.was + ' came at about 180 lb, which was 1.58 times, so gaining a little weight makes the goal noticeably easier.</p>' : '') +
+    (g.heaviest < T ? '<p class="small muted">At ' + fmtW(bwInfo().w) + ' lb, ' + T + ' is ' + (T / bwInfo().w).toFixed(2) + ' times your bodyweight.' + own(' Your ' + GOAL.was + ' came at about 180 lb, which was 1.58 times, so gaining a little weight makes the goal noticeably easier.', ' Carrying a little more muscle makes a bench goal noticeably easier, which is why the plan pairs heavy benching with a lot of upper-body volume.') + '</p>' : '') +
     (g.cur < T ? '<p class="small muted">What it takes: a top set of ' + w5 + ' × 5 or ' + w3 + ' × 3 puts the estimate at ' + T + '. Monday\'s top set climbs there 5 lb at a time, and Friday\'s volume bench builds the muscle and practice behind it.</p>' : '') +
     '<p class="small muted">Estimated max is your best bench set of the last four weeks, using the average of the Mayhew and Wathen equations (the most accurate for bench in comparison studies), counting the reps you logged as left in reserve (up to 3)' + (Math.round(g.low) < Math.round(g.cur) ? '. Treat it as a guide: a more cautious formula reads the same set as ' + Math.round(g.low) + ', and reps in reserve are a judgement call. Only a real single settles it.' : '.') + '</p></div>';
 }
 
 /* ───────────── Progress ───────────── */
 function renderProgress() {
+  if (gateTab('#v-progress')) return;
   var el = $('#v-progress'), html = '';
   html += goalHTML();
   html += '<h2 class="h-sec">Estimated one-rep max</h2><div class="tiles">' + ['bench', 'squat', 'incbb', 'rdl'].map(function (id) {
@@ -1638,6 +1663,7 @@ function calendarHTML() {
   return html + '</div>';
 }
 function renderHistory() {
+  if (gateTab('#v-history')) return;
   var el = $('#v-history'), ss = sorted().reverse(), today = todayISO(), bests = bestsBySession(), bwBy = {};
   (S.meta.bw || []).forEach(function (b) { bwBy[b.d] = b.w; });
   var c7 = 0, c28 = 0, d7 = addDays(today, -6), d28 = addDays(today, -27);
@@ -1685,10 +1711,132 @@ function historyClick(e) {
   if (act === 'del') { if (!confirmTap(b)) return; deleteSession(b.dataset.id); curSid = null; summary = null; renderAll(); toast('Session deleted.'); }
 }
 
+/* ───────────── Setup for a new lifter ─────────────
+   The program was written for one person, whose numbers are built in. Anyone else gets a setup screen on first run:
+   bodyweight, a recent bench and squat set, and a bench goal. Those seed the bench and squat, and every other starting
+   load is scaled from the original owner's by relative strength (upper body by bench, legs by squat). Accessory starts
+   are rough by nature, so they are labelled as estimates and the first session corrects them. */
+var setupEdit = false, profileKey = '';
+var OWNER_GOAL = { target: 315, was: 285 };
+var GENERIC = {
+  cue: {
+    squat: 'Keep depth and tempo the same every rep and leave 2 reps in reserve. If a joint complains, repeat the load next time instead of adding. Load only goes up once you log 5 clean reps.',
+    lyingcurl: 'Wednesday\'s hamstring exercise in place of a Romanian deadlift, so nothing on Wednesday loads the lower back. Hips pressed into the pad the whole time, full stretch at the bottom, curl until the pad nearly touches your glutes.'
+  },
+  inc: { skull: 5, cablerow: 10 },   /* the owner's gym has 10 lb fixed bars and a 20 lb cable stack */
+  mob: {
+    'Half-kneeling hip flexor stretch': [null, '2 × 30 s per side', 'Kneel on one knee with the other foot in front. Squeeze the glute of the kneeling leg and tuck your tailbone under first; most of the stretch comes from that tilt, not from lunging forward. Then shift forward a few centimetres until you feel the front of the hip. If you feel it more with the back foot up on a bench or couch, the tightness is in the quad that crosses the hip, so do it that way. Add a round on a side that feels tighter. Stay in a range your hip is happy with.'],
+    'Knees to chest': [null, null, 'Lie on your back and pull one knee, then both, toward your chest with your hands behind the thighs. Let the lower back round into the floor.']
+  }
+};
+var ORIG = null;
+function own(a, b) { return isOwner() ? a : b; }
+function isOwner() { var p = S.meta.profile; return p ? !!p.owner : S.sessions.length > 0; }
+function needsSetup() { return !S.meta.profile && !S.sessions.length; }
+function personalize(owner) {
+  if (!ORIG) {
+    ORIG = { cue: {}, inc: {}, mob: {} };
+    Object.keys(GENERIC.cue).forEach(function (id) { ORIG.cue[id] = EX[id].cue; });
+    Object.keys(GENERIC.inc).forEach(function (id) { ORIG.inc[id] = EX[id].inc; });
+    MOB.forEach(function (b) { b.items.forEach(function (it) { if (GENERIC.mob[it[0]]) ORIG.mob[it[0]] = it.slice(); }); });
+  }
+  Object.keys(GENERIC.cue).forEach(function (id) { EX[id].cue = owner ? ORIG.cue[id] : GENERIC.cue[id]; });
+  Object.keys(GENERIC.inc).forEach(function (id) { EX[id].inc = owner ? ORIG.inc[id] : GENERIC.inc[id]; });
+  MOB.forEach(function (b) { b.items.forEach(function (it) {
+    var g = GENERIC.mob[it[0]]; if (!g) return;
+    for (var i = 1; i < 3; i++) it[i] = owner || g[i] == null ? ORIG.mob[it[0]][i] : g[i];
+  }); });
+}
+var START = {};
+function startOf(exId) { return isOwner() || START[exId] == null ? EX[exId].start : START[exId]; }
+function scaledStarts(p) {
+  var be = e1rm(p.bench.w, p.bench.r), se = e1rm(p.squat.w, p.squat.r);
+  var cl = function (x) { return Math.max(0.4, Math.min(1.5, x)); };
+  var up = cl(be / e1rm(225, 5)), lo = cl(se / e1rm(275, 3)), out = {};
+  Object.keys(EX).forEach(function (id) {
+    var ex = EX[id], ref = 0, b0 = OWNER_BASE.entries[id];
+    if (ex.type === 'top') return;
+    if (b0) ref = e1rm(b0[0].w, b0[0].r) / rmFactor(ex.range[0] + 2);   /* the owner's set, as a load for the bottom of the range with 2 left */
+    else if (ex.start) ref = ex.start;
+    if (!ref) return;
+    var legs = ex.m.quads || ex.m.hams || ex.m.glutes || ex.m.calves;
+    out[id] = roundStep(ref * (legs ? lo : up), ex);
+  });
+  out.benchvol = rnd(be * 0.78);   /* Friday's 5–7 reps at about 78% of max */
+  return out;
+}
+function applyProfile() {
+  var p = S.meta.profile, owner = isOwner(), key = JSON.stringify(p) + owner;
+  if (key === profileKey) return;
+  profileKey = key; gen++;
+  personalize(owner);
+  if (owner) { BASE = OWNER_BASE; GOAL.target = OWNER_GOAL.target; GOAL.was = OWNER_GOAL.was; START = {}; return; }
+  if (!p) { BASE = { date: todayISO(), entries: {}, text: {}, bw: { d: todayISO(), w: 170 } }; GOAL.target = 0; GOAL.was = 0; START = {}; return; }
+  BASE = { date: p.date, entries: { bench: [{ k: 'top', w: p.bench.w, r: p.bench.r }], squat: [{ k: 'top', w: p.squat.w, r: p.squat.r }] },
+    text: { bench: fmtW(p.bench.w) + ' × ' + p.bench.r + ', entered at setup', squat: fmtW(p.squat.w) + ' × ' + p.squat.r + ', entered at setup' }, bw: { d: p.date, w: p.bw } };
+  GOAL.target = p.goal; GOAL.was = p.best || 0;
+  START = scaledStarts(p);
+}
+function gateTab(sel) {
+  if (!needsSetup()) return false;
+  $(sel).innerHTML = '<div class="note-box info"><strong>Set up first</strong><span>Enter your bench, squat and goal on the Today tab and the app builds your starting loads.</span>' +
+    '<div class="row-btns"><a class="btn primary" href="#today">Go to setup</a></div></div>';
+  return true;
+}
+function setupHTML() {
+  var p = setupEdit && S.meta.profile && !S.meta.profile.owner ? S.meta.profile : null, v = function (x) { return x == null ? '' : esc(String(x)); };
+  var f = function (id, label, val, ph, help) {
+    return '<label class="small muted" for="' + id + '">' + label + '<input id="' + id + '" class="field" type="number" inputmode="decimal" min="1" step="any" placeholder="' + ph + '" value="' + v(val) + '"></label>' + (help ? '<p class="small muted su-help">' + help + '</p>' : '');
+  };
+  return '<div class="hero"><p class="sub">' + (p ? 'Change your setup' : 'Welcome') + '</p><h1 class="hero-title">' + (p ? 'Starting numbers' : 'Set up your program') + '</h1></div>' +
+    '<p class="sub">A 6-day powerbuilding split built around a bigger bench: heavy bench Monday, volume bench Friday, a lot of upper-body work, and enough leg work to stay strong. Enter where you are now and the app sets every starting load, then adjusts them from what you log.</p>' +
+    '<div class="card sync-form su-form">' +
+      f('su-bw', 'Bodyweight (lb)', p && p.bw, '180') +
+      '<div class="su-pair">' + f('su-b-w', 'Bench: weight (lb)', p && p.bench.w, '225') + f('su-b-r', 'Reps', p && p.bench.r, '5') + '</div>' +
+      '<p class="small muted su-help">Your best bench set from the last month, done close to failure, 1–10 reps. A recent max single counts: enter 1 rep. <span id="su-b-est"></span></p>' +
+      '<div class="su-pair">' + f('su-s-w', 'Squat: weight (lb)', p && p.squat.w, '275') + f('su-s-r', 'Reps', p && p.squat.r, '5') + '</div>' +
+      '<p class="small muted su-help">Same for the squat. <span id="su-s-est"></span></p>' +
+      f('su-goal', 'Bench goal (lb)', p && p.goal, '315', 'The one-rep max you are working toward. The Progress tab tracks your estimated max against it.') +
+      f('su-best', 'Best bench ever (optional)', p && p.best, '', 'Shown on the goal bar as your old best.') +
+    '</div>' +
+    '<div class="note-box bad" id="su-err" role="alert" hidden></div>' +
+    '<div class="row-btns"><button type="button" class="btn primary" data-act="setup-save">' + (p ? 'Save' : 'Build my program') + '</button>' +
+    (p ? '<button type="button" class="btn" data-act="setup-cancel">Cancel</button>' : '<button type="button" class="btn" data-act="setup-restore">I already have a log</button>') + '</div>' +
+    (p ? '<p class="small muted">Changing these resets the starting point for any lift you have not logged yet, and the goal. Lifts you have logged keep progressing from your log.</p>'
+       : '<p class="small muted">Already use the app on another device? Tap I already have a log to connect sync or restore a backup instead.</p>');
+}
+function suVals() {
+  var g = function (id) { var el = $('#' + id); return el ? num(el.value) : 0; };
+  return { bw: g('su-bw'), bench: { w: g('su-b-w'), r: Math.round(g('su-b-r')) }, squat: { w: g('su-s-w'), r: Math.round(g('su-s-r')) }, goal: Math.round(g('su-goal')), best: Math.round(g('su-best')) };
+}
+function suPreview() {
+  var v = suVals(), put = function (id, l) { var el = $('#' + id); if (el) el.textContent = l.w >= 45 && l.r >= 1 && l.r <= 10 ? 'Estimated max: ' + Math.round(e1rm(l.w, l.r)) + ' lb.' : ''; };
+  put('su-b-est', v.bench); put('su-s-est', v.squat);
+}
+function saveSetup() {
+  var v = suVals(), err = '', okLift = function (l) { return l.w >= 45 && l.w <= 1500 && l.r >= 1 && l.r <= 10; };
+  if (!(v.bw >= 66 && v.bw < 1000)) err = 'Enter your bodyweight in pounds.';
+  else if (!okLift(v.bench)) err = 'Enter a bench set: weight in pounds (45 or more) and 1–10 reps.';
+  else if (!okLift(v.squat)) err = 'Enter a squat set: weight in pounds (45 or more) and 1–10 reps.';
+  else if (!(v.goal > Math.round(e1rm(v.bench.w, v.bench.r)))) err = 'Set a bench goal above your estimated max of ' + Math.round(e1rm(v.bench.w, v.bench.r)) + ' lb.';
+  else if (v.goal > 2000) err = 'That goal looks like a typo.';
+  var box = $('#su-err');
+  if (err) { box.textContent = err; box.hidden = false; return; }
+  var old = setupEdit && S.meta.profile && !S.meta.profile.owner ? S.meta.profile : null, today = todayISO();
+  var p = { t: Date.now(), date: old ? old.date : today, bw: v.bw, bench: v.bench, squat: v.squat, goal: v.goal };
+  if (v.best >= 45) p.best = v.best;
+  S.meta.profile = cleanProfile(p);
+  if (!old) S.meta.bw = cleanBW((S.meta.bw || []).filter(function (b) { return b.d !== today; }).concat([{ d: today, w: v.bw, t: Date.now() }]));
+  setupEdit = false; drafts = {}; saveDrafts(); curSid = null; summary = null;
+  saveMeta(); renderAll(); window.scrollTo(0, 0);
+  toast(old ? 'Setup updated.' : 'Your program is ready. Today\'s session is below.');
+}
+
 /* ───────────── Program ───────────── */
 function renderProgram() {
+  if (gateTab('#v-program')) return;
   var el = $('#v-program'), vp = volumePlanned(false), vpa = volumePlanned(true), deload = isDeload(), def = defaultSid();
-  var html = '<h2 class="h-sec">The week</h2><p class="sub">Your split, kept as it is: chest, back, legs, then chest, back, legs again, with Thursday as an arm day or a rest day. Both chest days start with the bench press: heavy on Monday, volume on Friday. The app opens on the session for today, and you can pick any other.</p>';
+  var html = '<h2 class="h-sec">The week</h2><p class="sub">' + own('Your split, kept as it is: ', 'The split: ') + 'chest, back, legs, then chest, back, legs again, with Thursday as an arm day or a rest day. Both chest days start with the bench press: heavy on Monday, volume on Friday. The app opens on the session for today, and you can pick any other.</p>';
   html += ROT.map(function (r) {
     return '<div class="card prog-sess"><h3>' + DOWF[r.dow] + ' · ' + esc(r.name) + (r.id === def ? ' <span class="chip new">Up next</span>' : '') + '</h3><p class="tagline">' + esc(r.tag) + '</p>' + r.items.map(function (it) {
       var p = plan(it[0], it[1], deload, r.id), ex = EX[it[0]];
@@ -1719,15 +1867,15 @@ function renderProgram() {
 
   html += '<h2 class="h-sec">Why it is built this way</h2><div class="prose">' +
     '<h3>Volume: 13–20 weekly sets for the upper body</h3><p>Muscle growth rises with weekly sets per muscle, with diminishing returns. Ten or more sets a week beat fewer in the Schoenfeld 2017 meta-analysis [1], 12–20 is the range Baz-Valle 2022 suggests for trained lifters [2], and the Pelland 2026 meta-regression shows growth still climbing with volume, more slowly each step [3]. Chest and back each get about 18 sets a week. Triceps get about 18 every week. Biceps get about 20 from the six main days, most of it on Saturday, and about 23 with the optional Thursday.</p>' +
-    '<h3>Legs get enough to stay strong and no more</h3><p>Around 9–12 hard sets a week for quads and hamstrings, across two short leg days. Size and strength are far cheaper to keep than to build: Bickel 2011 held muscle size on roughly a third of the original volume [4]. That frees recovery for the upper body, and it suits a hip that is still coming back.</p>' +
+    '<h3>Legs get enough to stay strong and no more</h3><p>Around 9–12 hard sets a week for quads and hamstrings, across two short leg days. Size and strength are far cheaper to keep than to build: Bickel 2011 held muscle size on roughly a third of the original volume [4]. That frees recovery for the upper body' + own(', and it suits a hip that is still coming back.', '.') + '</p>' +
     '<h3>Each muscle twice a week</h3><p>Your split already trains everything twice a week, which is what the frequency research supports: once weekly volume is matched, extra frequency adds little, and twice is the simplest way to fit 16 quality sets [5]. Biceps and side delts get a third exposure on the optional Thursday, which is kept free of triceps work so the Friday bench starts fresh. The heavy squat sits on Sunday, after your day off, because that is when you are most recovered for it, and the heavy bench on Monday.</p>' +
-    '<h3>The road to a 315 bench</h3><p>Three things move a one-rep max: lifting heavy, lifting the same lift often, and carrying more muscle. Maximal strength responds best to heavy loading [6], and coaches of competitive powerlifters put the useful minimum at 3–6 sets a week of 1–5 reps above 80% of max, per lift [17]. Monday gives you four such sets: the top set at about 88% and three back-offs at about 82%. Training a lift more often has a clear positive effect on strength [3], so the bench appears again on Friday for four sets of 5–7 at about 78%. Strength does not need sets taken to failure [7], so every bench set leaves reps in reserve and the work stays repeatable. Load goes up by what you actually did, not by a fixed calendar, because adjusting to performance beat fixed loading for maximal strength in a meta-analysis of athletes [16]. The chest and triceps volume around it is there because a bigger muscle has a higher ceiling. Bodyweight matters too: your 285 came at about 180 lb, so log your weight and let it drift up slowly.</p>' +
+    '<h3>The road to a ' + GOAL.target + ' bench</h3><p>Three things move a one-rep max: lifting heavy, lifting the same lift often, and carrying more muscle. Maximal strength responds best to heavy loading [6], and coaches of competitive powerlifters put the useful minimum at 3–6 sets a week of 1–5 reps above 80% of max, per lift [17]. Monday gives you four such sets: the top set at about 88% and three back-offs at about 82%. Training a lift more often has a clear positive effect on strength [3], so the bench appears again on Friday for four sets of 5–7 at about 78%. Strength does not need sets taken to failure [7], so every bench set leaves reps in reserve and the work stays repeatable. Load goes up by what you actually did, not by a fixed calendar, because adjusting to performance beat fixed loading for maximal strength in a meta-analysis of athletes [16]. The chest and triceps volume around it is there because a bigger muscle has a higher ceiling. Bodyweight matters too: your 285 came at about 180 lb, so log your weight and let it drift up slowly.</p>' +
     '<h3>Heavy top sets for strength, moderate reps for size</h3><p>Growth is similar across a wide span of loads when sets are hard, but maximal strength responds best to heavy loading [6]. So bench and squat open with a top set of 3–5, and everything else lives between 6 and 20 reps.</p>' +
     '<h3>Close to failure, not always to failure</h3><p>Growth improves as sets end nearer to failure, while strength gains do not depend on it [7][8]. Big barbell lifts stop 1–2 reps short, where fatigue is costly. Machines, cables and curls go to 0–1.</p>' +
     '<h3>Rest long enough</h3><p>Resting more than a minute gives a small growth advantage, with little extra beyond about 90 seconds for size [9], and 3 minutes beat 1 minute for strength and size in trained men [10]. Each exercise card shows its rest: 3 minutes on top-set lifts, 2–2.5 on other compounds and 60–90 seconds on isolation work.</p>' +
     '<h3>Train muscles at long lengths</h3><p>Overhead triceps extensions grew the triceps substantially more than pushdowns over 12 weeks [11], and seated leg curls beat lying ones for the hamstrings [12]. The same reasoning picks deep incline pressing and RDLs. The direct evidence is strongest for triceps and hamstrings, and both studies used mostly untrained people. For biceps it is mixed: incline and preacher curls seem to grow different regions of the muscle, so the plan uses several curl types and does not bet on one.</p>' +
     '<h3>Warm up with purpose</h3><p>The part of a warm-up with the clearest support is the specific one: a few lighter sets of the lift you are about to do, building toward the working weight. In a systematic review of warm-ups for resistance training, specific sets at loads close to the working weight helped maximal strength and reps, while adding general activity on top gave mixed results [19]. So each session opens with a short general routine to raise body temperature and move the joints you are about to load, then ramp sets printed on the first lift, and a single feeler set before later heavy lifts. Long static stretches right before lifting can slightly reduce performance, so keep holds short and stretch properly after training.</p>' +
-    '<h3>No Romanian deadlifts for now</h3><p>Your log showed lower-back tightness on three hinge days in a row, one cut short and one with the RDL skipped, on top of squats, rows and standing shifts that also load the back. The RDL was the most back-heavy exercise that was not essential to your goals, so Wednesday now uses lying and seated leg curls instead. Leg curls grow the hamstrings well, including a part the RDL barely trains, so hamstring volume is unchanged. That left the glutes with only the squat, so Wednesday now opens with Bulgarian split squats: about twice the glute work, and dumbbells at your sides load the spine far less than a barbell. Full-depth squatting patterns grow the glutes well (Kubo 2019). Both leg extensions stay, because they reach the rectus femoris, the part of the quads squats largely miss (Ema 2013). Quads move to about 12 hard sets a week, still well within what two short leg days recover from. If your back stays settled for a month or more, the RDL can come back.</p>' +
+    '<h3>No Romanian deadlifts' + own(' for now', '') + '</h3><p>' + own('Your log showed lower-back tightness on three hinge days in a row, one cut short and one with the RDL skipped, on top of squats, rows and standing shifts that also load the back. The RDL was the most back-heavy exercise that was not essential to your goals', 'The RDL loads the lower back heavily on top of squats and rows, and it is not needed for size or for the bench') + ', so Wednesday uses lying and seated leg curls instead. Leg curls grow the hamstrings well, including a part the RDL barely trains, so hamstring volume is unchanged. That left the glutes with only the squat, so Wednesday now opens with Bulgarian split squats: about twice the glute work, and dumbbells at your sides load the spine far less than a barbell. Full-depth squatting patterns grow the glutes well (Kubo 2019). Both leg extensions stay, because they reach the rectus femoris, the part of the quads squats largely miss (Ema 2013). Quads move to about 12 hard sets a week, still well within what two short leg days recover from. ' + own('If your back stays settled for a month or more, the RDL can come back.', 'If you want hinge strength for a deadlift or a meet, a Romanian deadlift can take the place of the lying leg curl.') + '</p>' +
     '<h3>Forearms</h3><p>Rows, curls and grip work train the forearms a little, but direct work is what grows them. Wrist curls train the flexors on the palm side through a full stretch, and reverse curls train the brachioradialis and extensors on top, which is most of what makes a forearm look thick. Both go at the end of a session, after the heavy pulling, so a tired grip costs nothing. How big forearms can get depends a lot on genetics, so judge them over months, not weeks.</p>' +
     '<h3>Testing your max</h3><p>When your estimate reaches the number you want to test, practise it first: for two Mondays, after the top set, work up to one heavy single at about 90% of the estimate, leaving a rep in the tank. In the week of the test, cut Friday\'s volume bench to two sets so you arrive fresh. Then on Monday warm up, take singles in 5–10 lb jumps, and stop at the first one that slows down badly. Log the best single as your top set and the app recalculates from it.</p>' +
     '<h3>Progress by reps, then load</h3><p>Adding reps at a fixed load and adding load at fixed reps produced similar growth over 8 weeks [13]. Double progression uses both, and it works with 5 lb jumps on small lifts.</p>' +
@@ -1753,7 +1901,7 @@ function renderProgram() {
     '<li>Androulakis-Korakakis P, et al. The minimum effective training dose required for 1RM strength in powerlifters. Front Sports Act Living. 2021.</li>' +
     '<li>Iraki J, Fitschen P, Espinar S, Helms E. Nutrition recommendations for bodybuilders in the off-season: a narrative review. Sports. 2019;7(7):154.</li>' +
     '<li>Ribeiro B, et al. The effect of warm-up in resistance training and strength performance: a systematic review. Motricidade. 2021;17(1):87–94.</li>' +
-    '</ol><p class="small">This is a training plan, not medical advice. Let whoever is managing the hip set the limits for squats and RDLs.</p></div>';
+    '</ol><p class="small">This is a training plan, not medical advice. ' + own('Let whoever is managing the hip set the limits for squats and RDLs.', 'If you are working around an injury, let whoever manages it set the limits.') + '</p></div>';
   el.innerHTML = html;
 }
 
@@ -1832,6 +1980,7 @@ function mobilityClick(e) {
 
 /* ───────────── Data ───────────── */
 function summaryText() {
+  applyProfile(); if (needsSetup()) return 'LIFT LEDGER: not set up yet.';
   var out = ['LIFT LEDGER LOG (all weights in lb), exported ' + todayISO(), goalLine(), 'Up next: ' + sessById(defaultSid()).name + (isDeload() ? ' (deload week)' : ''), ''];
   var ss = sorted().slice(-12);
   if (!ss.length) out.push('No sessions logged yet.');
@@ -1865,6 +2014,8 @@ function renderData() {
     '<div class="row-btns"><label class="btn file-btn">Choose backup file<input type="file" id="io-file" accept=".json,.txt,application/json,text/plain"></label><button type="button" class="btn" data-act="copy-io">Copy text</button><button type="button" class="btn" data-act="import">Import</button></div>' +
     '<h2 class="h-sec">Send your log to Claude</h2><p class="sub">Copies your last 12 sessions and the next prescriptions as text. Paste it into a chat when you want the program reviewed or changed.</p>' +
     '<div class="row-btns"><button type="button" class="btn" data-act="copy-summary">Copy training summary</button></div>' +
+    (S.meta.profile && !S.meta.profile.owner ? '<h2 class="h-sec">Starting numbers and goal</h2><p class="sub">Bench ' + fmtW(S.meta.profile.bench.w) + ' × ' + S.meta.profile.bench.r + ', squat ' + fmtW(S.meta.profile.squat.w) + ' × ' + S.meta.profile.squat.r + ', goal ' + S.meta.profile.goal + ' lb bench, entered ' + fmtDate(S.meta.profile.date, true) + '.</p>' +
+      '<div class="row-btns"><button type="button" class="btn" data-act="setup-edit">Change starting numbers or goal</button></div>' : '') +
     '<h2 class="h-sec">Start over</h2><p class="sub">Deletes every logged session and bodyweight entry. Your starting numbers stay.</p>' +
     '<div class="row-btns"><button type="button" class="btn danger" data-act="reset">Delete all logged data</button></div>' +
     '<h2 class="h-sec">App version</h2><p class="sub">Version ' + VERSION + '. The app checks for a newer version whenever you open it and offers a one-tap update; you never need to remove it from your home screen.</p>' +
@@ -1932,9 +2083,11 @@ function dataClick(e) {
     toast('Imported ' + fresh.length + (fresh.length === 1 ? ' session.' : ' sessions.'));
     return;
   }
+  if (act === 'setup-edit') { setupEdit = true; renderToday(); location.hash = '#today'; return; }
   if (act === 'reset') {
     if (!confirmTap(b, 'Tap again to delete everything')) return;
-    S = { meta: defMeta(), sessions: [] }; drafts = {}; S.meta.resetAt = Date.now();   /* carries the start-over to your other devices */
+    var keep = S.meta.profile || (isOwner() ? { owner: true, t: 1 } : null);
+    S = { meta: defMeta(), sessions: [] }; drafts = {}; S.meta.resetAt = Date.now(); S.meta.profile = keep;   /* carries the start-over to your other devices; the setup stays */
     gen++; saveMeta(); saveDrafts(); curSid = null; summary = null; renderAll(); toast('All logged data deleted.');
   }
 }
@@ -1956,7 +2109,7 @@ function fitNav() {
   var size = parseFloat(getComputedStyle(links[0]).fontSize) || 14;
   while (size > 7.5 && links.some(function (a) { return a.scrollWidth > a.clientWidth; })) { size -= 0.5; links.forEach(function (a) { a.style.fontSize = size + 'px'; }); }
 }
-function renderAll() { setTimeout(tickClock, 0); renderedDay = todayISO(); renderToday(); renderHistory(); renderProgress(); renderProgram(); renderMobility(); renderData(); }
+function renderAll() { applyProfile(); setTimeout(tickClock, 0); renderedDay = todayISO(); renderToday(); renderHistory(); renderProgress(); renderProgram(); renderMobility(); renderData(); }
 /* A page left open overnight (the home-screen app rarely reloads) moves on to the new day's session. */
 /* ───────────── Updates ─────────────
    A home-screen web app keeps showing the copy it loaded. This asks the server for the current page, compares build numbers,
