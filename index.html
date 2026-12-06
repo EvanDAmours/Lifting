@@ -544,7 +544,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '6 Dec 2026, build 43';
+var VERSION = '6 Dec 2026, build 44';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1756,7 +1756,7 @@ function renderProgram() {
 }
 
 /* ───────────── Mobility ─────────────
-   A daily 14-minute routine for the neck, chest, upper back, hips and lower back. Days done are kept in meta.mob and sync like
+   A daily 15-minute routine for the neck, chest, upper back, hips and lower back. Days done are kept in meta.mob and sync like
    the rest of the log; the per-exercise ticks are a convenience for today only and stay on this device. */
 var MOB = [
   { name: 'Foam roller', mins: 4, items: [
@@ -1768,11 +1768,12 @@ var MOB = [
     ['Shoulder pass-throughs', '10 slow reps', 'Wide grip, raise the stick overhead and down behind you, then back. Widen your grip if your elbows bend.'],
     ['Thoracic rotations', '8 each way', 'Sit or kneel with the stick across the back of your shoulders. Hips still, rotate your upper body side to side, breathing out as you turn. Trains turning from the mid-back instead of the neck.'],
     ['Stick hip hinge', '10 slow reps', 'Stick along your spine touching the back of your head, upper back and tailbone. Push your hips back until you feel your hamstrings, keeping all three points in contact.'] ] },
-  { name: 'Neck, mid-back, lower back and chest', mins: 7, items: [
+  { name: 'Neck, mid-back, lower back and chest', mins: 8, items: [
     ['Chin tucks', '10 × 3 s hold', 'Sit or stand tall and slide your head straight back into a double chin, without tilting it down. Strengthens the deep neck muscles, the part with the best evidence for long-running neck stiffness.'],
     ['Gentle neck mobility', '5 each way, then 20 s per side', 'Slowly turn right and left, then tilt ear toward shoulder each way, staying short of the bunched feeling. Finish with a light 20 s stretch per side, hand resting on your head with no pulling.'],
     ['Levator scapulae stretch', '2 × 30 s per side', 'Sitting, hold the seat with your right hand to keep that shoulder down. Turn your head about 45° to the left and look down toward your left armpit until you feel a pull from the back of the right side of your neck to the top of the shoulder blade. Rest your left hand on your head for a little more, without pulling. Then the other side. This targets the muscle that runs from the neck to the shoulder blade, a common source of neck pain that pulls into the upper and mid-back.'],
     ['Thread the needle', '6 slow reps, then 20 s each side', 'On hands and knees, slide your right arm under your body along the floor, letting your right shoulder and the side of your head lower toward the floor and your upper back turn. Come back up and reach that arm toward the ceiling. Hold the last rep low for 20 s. Then the left side. Moves the mid-back between the shoulder blades.'],
+    ['Door frame mid-back and lat stretch', '2 × 30–45 s per side', 'Grab a door frame (or rack upright) with one hand at chest height, feet close to it. Sit your hips back and let your arm straighten, then round your upper back and turn your chest slightly away so your shoulder blade slides forward around your ribs. Feel it along the side of the back and between the shoulder blades. Aim for a firm stretch, about 6–7 out of 10, not a maximal one.'],
     ['Cat–cow, then child\'s pose', '8 reps, then 20–30 s', 'On hands and knees, slowly round then arch your back. Finish sitting back on your heels with arms out in front.'],
     ['Doorway chest stretch', '2 × 30 s per side', 'Stand in a doorway with one forearm on the frame, elbow bent at a right angle and level with your shoulder. Step through with the same-side foot and turn your chest away from the arm until you feel a stretch across the front of the chest and shoulder. Keep the shoulder blade down and back, not shrugged. This one-arm version lengthened the pec minor, the small muscle that tips the shoulder forward, more than the other stretches tested (Borstad and Ludewig 2006).'] ] },
   { name: 'Core', mins: 7, opt: true, when: '3–5 days a week, e.g. after leg days. Not needed to mark the day done.', items: [
@@ -1787,7 +1788,7 @@ function renderMobility() {
   var el = $('#v-mobility'); if (!el) return;
   var today = todayISO(), days = mobDays(), doneToday = days.indexOf(today) >= 0, ticks = mobTicks(), n = 0, last7 = 0;
   for (var i = 0; i < 7; i++) if (days.indexOf(addDays(today, -i)) >= 0) last7++;
-  var html = '<h2 class="h-sec">Daily mobility</h2><p class="sub">About 14 minutes for the neck, chest, upper back, hips and lower back. Daily is what makes it work. The core block is separate: 3–5 days a week.</p>' +
+  var html = '<h2 class="h-sec">Daily mobility</h2><p class="sub">About 15 minutes for the neck, chest, upper back, hips and lower back. Daily is what makes it work. The core block is separate: 3–5 days a week.</p>' +
     '<div class="card mob-status"><div class="goal-num"><span class="goal-v">' + last7 + '<small>of the last 7 days</small></span>' +
     '<span class="goal-left">' + (doneToday ? 'Done today' : 'Not done today') + '</span></div>' +
     '<div class="row-btns"><button type="button" class="btn' + (doneToday ? '' : ' primary') + '" data-act="mob-done">' + (doneToday ? 'Undo today' : 'Mark today done') + '</button></div></div>';
