@@ -544,7 +544,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '5 Dec 2026, build 40';
+var VERSION = '6 Dec 2026, build 41';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1756,7 +1756,7 @@ function renderProgram() {
 }
 
 /* ───────────── Mobility ─────────────
-   A daily 10-minute routine for the neck, upper back, hips and lower back. Days done are kept in meta.mob and sync like
+   A daily 12-minute routine for the neck, chest, upper back, hips and lower back. Days done are kept in meta.mob and sync like
    the rest of the log; the per-exercise ticks are a convenience for today only and stay on this device. */
 var MOB = [
   { name: 'Foam roller', mins: 4, items: [
@@ -1768,10 +1768,11 @@ var MOB = [
     ['Shoulder pass-throughs', '10 slow reps', 'Wide grip, raise the stick overhead and down behind you, then back. Widen your grip if your elbows bend.'],
     ['Thoracic rotations', '8 each way', 'Sit or kneel with the stick across the back of your shoulders. Hips still, rotate your upper body side to side, breathing out as you turn. Trains turning from the mid-back instead of the neck.'],
     ['Stick hip hinge', '10 slow reps', 'Stick along your spine touching the back of your head, upper back and tailbone. Push your hips back until you feel your hamstrings, keeping all three points in contact.'] ] },
-  { name: 'Neck and lower back', mins: 3, items: [
+  { name: 'Neck, lower back and chest', mins: 5, items: [
     ['Chin tucks', '10 × 3 s hold', 'Sit or stand tall and slide your head straight back into a double chin, without tilting it down. Strengthens the deep neck muscles, the part with the best evidence for long-running neck stiffness.'],
     ['Gentle neck mobility', '5 each way, then 20 s per side', 'Slowly turn right and left, then tilt ear toward shoulder each way, staying short of the bunched feeling. Finish with a light 20 s stretch per side, hand resting on your head with no pulling.'],
-    ['Cat–cow, then child\'s pose', '8 reps, then 20–30 s', 'On hands and knees, slowly round then arch your back. Finish sitting back on your heels with arms out in front.'] ] }
+    ['Cat–cow, then child\'s pose', '8 reps, then 20–30 s', 'On hands and knees, slowly round then arch your back. Finish sitting back on your heels with arms out in front.'],
+    ['Doorway chest stretch', '2 × 30 s per side', 'Stand in a doorway with one forearm on the frame, elbow bent at a right angle and level with your shoulder. Step through with the same-side foot and turn your chest away from the arm until you feel a stretch across the front of the chest and shoulder. Keep the shoulder blade down and back, not shrugged. This one-arm version lengthened the pec minor, the small muscle that tips the shoulder forward, more than the other stretches tested (Borstad and Ludewig 2006).'] ] }
 ];
 var MOB_DAY_KEY = 'liftledger.mobday.v1';
 function mobDays() { return (S.meta.mob || []).map(function (x) { return x.d; }); }
@@ -1780,7 +1781,7 @@ function renderMobility() {
   var el = $('#v-mobility'); if (!el) return;
   var today = todayISO(), days = mobDays(), doneToday = days.indexOf(today) >= 0, ticks = mobTicks(), n = 0, last7 = 0;
   for (var i = 0; i < 7; i++) if (days.indexOf(addDays(today, -i)) >= 0) last7++;
-  var html = '<h2 class="h-sec">Daily mobility</h2><p class="sub">About 10 minutes for the neck, upper back, hips and lower back. Daily is what makes it work.</p>' +
+  var html = '<h2 class="h-sec">Daily mobility</h2><p class="sub">About 12 minutes for the neck, chest, upper back, hips and lower back. Daily is what makes it work.</p>' +
     '<div class="card mob-status"><div class="goal-num"><span class="goal-v">' + last7 + '<small>of the last 7 days</small></span>' +
     '<span class="goal-left">' + (doneToday ? 'Done today' : 'Not done today') + '</span></div>' +
     '<div class="row-btns"><button type="button" class="btn' + (doneToday ? '' : ' primary') + '" data-act="mob-done">' + (doneToday ? 'Undo today' : 'Mark today done') + '</button></div></div>';
