@@ -638,6 +638,7 @@ function loadLocal() {
   if (raw) {
     var d = parse(raw);
     if (d && typeof d === 'object' && Array.isArray(d.sessions)) S = { meta: cleanMeta(d.meta), sessions: cleanSessions(d.sessions) };
+    if (!S.meta.profile && S.sessions.length) S.meta.profile = { owner: true, t: 1 };   /* an existing log from before setup existed is the original owner's */
     else lsWrite(LS_KEY + '.unreadable', raw);   /* keep a copy instead of overwriting it */
   }
   drafts = {};
