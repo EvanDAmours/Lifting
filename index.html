@@ -546,7 +546,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '6 Dec 2026, build 46';
+var VERSION = '6 Dec 2026, build 47';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1758,7 +1758,7 @@ function renderProgram() {
 }
 
 /* ───────────── Mobility ─────────────
-   A daily 15-minute routine for the neck, chest, upper back, hips and lower back. Days done are kept in meta.mob and sync like
+   A daily 17-minute routine for the neck, chest, upper back, hips and lower back. Days done are kept in meta.mob and sync like
    the rest of the log; the per-exercise ticks are a convenience for today only and stay on this device. */
 var MOB = [
   { name: 'Foam roller', mins: 4, items: [
@@ -1770,19 +1770,19 @@ var MOB = [
     ['Shoulder pass-throughs', '10 slow reps', 'Wide grip, raise the stick overhead and down behind you, then back. Widen your grip if your elbows bend.'],
     ['Thoracic rotations', '8 each way', 'Sit or kneel with the stick across the back of your shoulders. Hips still, rotate your upper body side to side, breathing out as you turn. Trains turning from the mid-back instead of the neck.'],
     ['Stick hip hinge', '10 slow reps', 'Stick along your spine touching the back of your head, upper back and tailbone. Push your hips back until you feel your hamstrings, keeping all three points in contact.'] ] },
-  { name: 'Neck, mid-back, lower back and chest', mins: 8, items: [
+  { name: 'Neck, back, chest and hips', mins: 10, items: [
     ['Chin tucks', '10 × 3 s hold', 'Sit or stand tall and slide your head straight back into a double chin, without tilting it down. Strengthens the deep neck muscles, the part with the best evidence for long-running neck stiffness.'],
     ['Gentle neck mobility', '5 each way, then 20 s per side', 'Slowly turn right and left, then tilt ear toward shoulder each way, staying short of the bunched feeling. Finish with a light 20 s stretch per side, hand resting on your head with no pulling.'],
     ['Levator scapulae stretch', '2 × 30 s per side', 'Sitting, hold the seat with your right hand to keep that shoulder down. Turn your head about 45° to the left and look down toward your left armpit until you feel a pull from the back of the right side of your neck to the top of the shoulder blade. Rest your left hand on your head for a little more, without pulling. Then the other side. This targets the muscle that runs from the neck to the shoulder blade, a common source of neck pain that pulls into the upper and mid-back.'],
     ['Thread the needle', '6 slow reps, then 20 s each side', 'On hands and knees, slide your right arm under your body along the floor, letting your right shoulder and the side of your head lower toward the floor and your upper back turn. Come back up and reach that arm toward the ceiling. Hold the last rep low for 20 s. Then the left side. Moves the mid-back between the shoulder blades.'],
     ['Door frame mid-back and lat stretch', '2 × 30–45 s per side', 'Grab a door frame (or rack upright) with one hand at chest height, feet close to it. Sit your hips back and let your arm straighten, then round your upper back and turn your chest slightly away so your shoulder blade slides forward around your ribs. Feel it along the side of the back and between the shoulder blades. Aim for a firm stretch, about 6–7 out of 10, not a maximal one.'],
     ['Cat–cow, then child\'s pose', '8 reps, then 20–30 s', 'On hands and knees, slowly round then arch your back. Finish sitting back on your heels with arms out in front.'],
+    ['Half-kneeling hip flexor stretch', '3 × 30 s right, 2 × 30 s left', 'Kneel on one knee with the other foot in front. Squeeze the glute of the kneeling leg and tuck your tailbone under first; most of the stretch comes from that tilt, not from lunging forward. Then shift forward a few centimetres until you feel the front of the hip. If you feel it more with the back foot up on a bench or couch, the tightness is in the quad that crosses the hip, so do it that way. The extra round on the right is for the side that feels tight. Daily stretching adds range within a few weeks. Stay in a range your hip is happy with.'],
     ['Doorway chest stretch', '2 × 30 s per side', 'Stand in a doorway with one forearm on the frame, elbow bent at a right angle and level with your shoulder. Step through with the same-side foot and turn your chest away from the arm until you feel a stretch across the front of the chest and shoulder. Keep the shoulder blade down and back, not shrugged. This one-arm version lengthened the pec minor, the small muscle that tips the shoulder forward, more than the other stretches tested (Borstad and Ludewig 2006).'] ] },
-  { name: 'Lower back', mins: 4, opt: true, when: 'On days your lower back feels tight, and after leg days. Not needed to mark the day done.', items: [
+  { name: 'Lower back', mins: 3, opt: true, when: 'On days your lower back feels tight, and after leg days. Not needed to mark the day done.', items: [
     ['Knees to chest', '3 × 20–30 s', 'Lie on your back and pull one knee, then both, toward your chest with your hands behind the thighs. Let the lower back round into the floor. Rounding the spine is the movement that eased your back after the crunches, without the effort.'],
     ['Lying twist', '2 × 30 s per side', 'On your back, knees bent together, arms out to the sides. Let both knees fall to one side while your shoulders stay on the floor, and breathe out into it. Then the other side.'],
-    ['Figure-4 glute stretch', '2 × 30 s per side', 'On your back, cross your right ankle over your left knee, then pull the left thigh toward you until you feel it in the right glute. Tight glutes pull on the pelvis and make the lower back work harder. Ease off if it pinches at the front of the hip.'],
-    ['Half-kneeling hip flexor stretch', '2 × 30 s per side', 'Kneel on one knee with the other foot in front. Squeeze the glute of the kneeling leg and tuck your tailbone under, then shift forward a few centimetres until you feel the front of that hip. Standing all shift and squatting keep the hip flexors short, and they attach to the lower spine. Stay in a range your hip is happy with.'] ] },
+    ['Figure-4 glute stretch', '2 × 30 s per side', 'On your back, cross your right ankle over your left knee, then pull the left thigh toward you until you feel it in the right glute. Tight glutes pull on the pelvis and make the lower back work harder. Ease off if it pinches at the front of the hip.'] ] },
   { name: 'Core', mins: 7, opt: true, when: '3–5 days a week, e.g. after leg days. Not needed to mark the day done.', items: [
     ['Front plank', '3 × 20–40 s, 30–60 s rest', 'Forearms under shoulders, body in a straight line from head to heels. Ribs down, glutes squeezed, look at the floor a little ahead of your hands so your neck stays neutral. End the set when your hips sag or pike, not when the timer ends. Add about 5 s a week. Once 3 × 45 s is solid, make it harder instead of longer: squeeze glutes and fists hard and pull elbows toward toes for 10–15 s holds, or put your feet on a bench. Long holds add little.'],
     ['Side plank', '2–3 × 15–30 s per side, 30 s rest', 'On one forearm, elbow under the shoulder, feet stacked or staggered, body straight from head to feet, hips up. Start from your knees if full side planks break form. Trains the side of the trunk that holds the spine steady when you carry or brace.'],
@@ -1795,7 +1795,7 @@ function renderMobility() {
   var el = $('#v-mobility'); if (!el) return;
   var today = todayISO(), days = mobDays(), doneToday = days.indexOf(today) >= 0, ticks = mobTicks(), n = 0, last7 = 0;
   for (var i = 0; i < 7; i++) if (days.indexOf(addDays(today, -i)) >= 0) last7++;
-  var html = '<h2 class="h-sec">Daily mobility</h2><p class="sub">About 15 minutes for the neck, chest, upper back, hips and lower back. Daily is what makes it work. The lower back and core blocks are separate: use them when tight and 3–5 days a week.</p>' +
+  var html = '<h2 class="h-sec">Daily mobility</h2><p class="sub">About 17 minutes for the neck, chest, upper back, hips and lower back. Daily is what makes it work. The lower back and core blocks are separate: use them when tight and 3–5 days a week.</p>' +
     '<div class="card mob-status"><div class="goal-num"><span class="goal-v">' + last7 + '<small>of the last 7 days</small></span>' +
     '<span class="goal-left">' + (doneToday ? 'Done today' : 'Not done today') + '</span></div>' +
     '<div class="row-btns"><button type="button" class="btn' + (doneToday ? '' : ' primary') + '" data-act="mob-done">' + (doneToday ? 'Undo today' : 'Mark today done') + '</button></div></div>';
