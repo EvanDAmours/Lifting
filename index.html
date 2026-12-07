@@ -354,6 +354,8 @@ details.how[open] summary::before { content: "−"; }
 .clock { font-size: 0.78rem; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: var(--ink); color: var(--bg); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
 .su-pair { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
 .su-form .su-help { margin: -4px 0 2px; }
+.proj-up { color: var(--good); font-weight: 600; white-space: nowrap; }
+.proj-pick { margin-bottom: 10px; }
 @media (prefers-reduced-motion: reduce) { .btn, .nav a svg, .set input, .set select { transition: none; } .btn:active { transform: none; } }
 </style>
 
@@ -549,7 +551,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '6 Dec 2026, build 48';
+var VERSION = '7 Dec 2026, build 49';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1292,6 +1294,7 @@ function todayInput(e) {
 function todayClick(e) {
   var b = e.target.closest ? e.target.closest('[data-act]') : null; if (!b) return;
   var act = b.dataset.act, d;
+  if (act === 'proj-week') { projWeek = Number(b.dataset.w) || 0; renderProgram(); return; }
   if (act === 'setup-save') { saveSetup(); return; }
   if (act === 'setup-cancel') { setupEdit = false; renderToday(); location.hash = '#data'; return; }
   if (act === 'setup-restore') { location.hash = '#data'; return; }
@@ -1833,13 +1836,66 @@ function saveSetup() {
   toast(old ? 'Setup updated.' : 'Your program is ready. Today\'s session is below.');
 }
 
+/* ───────────── Coming weeks ─────────────
+   Runs the progression engine forward on a scratch copy of the log, as if every planned session were done and every
+   target hit: top sets with about one rep left, back-offs with two, other sets at the planned effort. Nothing is saved;
+   the real prescriptions always come from what you log. */
+var PROJ_WEEKS = 8, projWeek = 0, projCache = null, projKey = '';
+function projection() {
+  var key = gen + '|' + todayISO() + '|' + S.sessions.length + '|' + profileKey;
+  if (projCache && projKey === key) return projCache;
+  var real = S.sessions, sim = real.slice(), weeks = [], d0 = loggedToday() ? addDays(todayISO(), 1) : todayISO(), i;
+  try {
+    S.sessions = sim;
+    for (i = 0; i < PROJ_WEEKS * 7; i++) {
+      var date = addDays(d0, i), sess = sessById(sidForDow(dateOf(date).getDay())), k = Math.floor(i / 7), out = {}, entries = [];
+      if (!weeks[k]) weeks[k] = { start: date, by: {}, dates: {} };
+      sess.items.forEach(function (it) {
+        var p = plan(it[0], it[1], false, sess.id), ex = EX[it[0]], rr = ex.type === 'top' ? 1 : rirCap(ex);
+        out[it[0]] = p.rows;
+        entries.push({ ex: it[0], sets: p.rows.map(function (r) { return { k: r.k, w: r.w, r: r.t, rir: r.k === 'bo' ? 2 : rr }; }) });
+      });
+      weeks[k].by[sess.id] = out; weeks[k].dates[sess.id] = date;
+      sim.push({ id: 'proj' + i, t: i + 1, date: date, sid: sess.id, name: sess.name, deload: false, entries: entries, note: '' });
+    }
+  } finally { S.sessions = real; }
+  projCache = weeks; projKey = key;
+  return weeks;
+}
+function repsList(rows) { var t = rows.map(function (r) { return r.t; }); return t.every(function (x) { return x === t[0]; }) ? rows.length + ' × ' + t[0] : t.join(', '); }
+function projRowHTML(sid, exId) {
+  var wk = projection(), rows = wk[projWeek].by[sid][exId], first = wk[0].by[sid][exId], ex = EX[exId], load, sub, gain = rows[0].w - first[0].w;
+  if (ex.type === 'top') {
+    var bo = rows.filter(function (r) { return r.k === 'bo'; });
+    load = fmtW(rows[0].w) + ' / ' + fmtW(bo.length ? bo[0].w : rows[0].w) + ' lb';
+    sub = 'Top set × ' + rows[0].t + (bo.length ? ', then ' + repsList(bo) : '');
+  } else { load = fmtW(rows[0].w) + ' lb'; sub = repsList(rows); }
+  return '<div class="prog-row"><span>' + esc(ex.n) + '</span><span class="r-load">' + load + '</span><span class="r-sub">' + sub +
+    (gain > 0 ? ' <span class="proj-up">▲ ' + fmtW(gain) + ' lb</span>' : '') + '</span></div>';
+}
+function projPath(sid, exId) {
+  return projection().map(function (w) { var r = w.by[sid] && w.by[sid][exId]; return r ? fmtW(r[0].w) + ' × ' + r[0].t : ''; }).filter(Boolean).join(' → ');
+}
+function projPickerHTML() {
+  var wk = projection();
+  return '<div class="picker proj-pick" role="group" aria-label="Week to show">' + wk.map(function (w, k) {
+      var d = dateOf(w.start);
+      return '<button type="button" class="pick" data-act="proj-week" data-w="' + k + '" aria-pressed="' + (k === projWeek) + '">' + (k === 0 ? 'This week' : 'Week of ' + MON[d.getMonth()] + ' ' + d.getDate()) + '</button>';
+    }).join('') + '</div>' +
+    (projWeek > 0 ? '<div class="note-box info"><span><strong>Projection.</strong> What the plan prescribes in ' + projWeek + (projWeek === 1 ? ' week' : ' weeks') + ' if every session is done and every target hit, with about one rep left on top sets. Real progress is lumpier and slows as you near your best, so read it as the path the program is aiming for. Your actual loads always come from what you log.</span>' +
+      '<span class="small">Bench top set, week by week: ' + projPath('chestA', 'bench') + '</span><span class="small">Squat top set: ' + projPath('legsA', 'squat') + '</span></div>' : '');
+}
+
 /* ───────────── Program ───────────── */
 function renderProgram() {
   if (gateTab('#v-program')) return;
   var el = $('#v-program'), vp = volumePlanned(false), vpa = volumePlanned(true), deload = isDeload(), def = defaultSid();
   var html = '<h2 class="h-sec">The week</h2><p class="sub">' + own('Your split, kept as it is: ', 'The split: ') + 'chest, back, legs, then chest, back, legs again, with Thursday as an arm day or a rest day. Both chest days start with the bench press: heavy on Monday, volume on Friday. The app opens on the session for today, and you can pick any other.</p>';
+  html += projPickerHTML();
   html += ROT.map(function (r) {
-    return '<div class="card prog-sess"><h3>' + DOWF[r.dow] + ' · ' + esc(r.name) + (r.id === def ? ' <span class="chip new">Up next</span>' : '') + '</h3><p class="tagline">' + esc(r.tag) + '</p>' + r.items.map(function (it) {
+    var pw = projWeek > 0 ? projection()[projWeek] : null;
+    return '<div class="card prog-sess"><h3>' + DOWF[r.dow] + ' · ' + esc(r.name) + (pw ? ' <span class="chip">' + fmtDate(pw.dates[r.id]) + '</span>' : r.id === def ? ' <span class="chip new">Up next</span>' : '') + '</h3><p class="tagline">' + esc(r.tag) + '</p>' + r.items.map(function (it) {
+      if (pw) return projRowHTML(r.id, it[0]);
       var p = plan(it[0], it[1], deload, r.id), ex = EX[it[0]];
       var load = ex.type === 'top' && !deload ? fmtW(p.rows[0].w) + ' / ' + fmtW(p.rows[1].w) + ' lb' : fmtW(p.rows[0].w) + ' lb';
       return '<div class="prog-row"><span>' + esc(ex.n) + '</span><span class="r-load">' + load + '</span><span class="r-sub">' + schemeText(it[0], it[1], deload) + (p.est ? ' · starting estimate' : '') + '</span></div>';
