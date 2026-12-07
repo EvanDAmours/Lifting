@@ -374,7 +374,7 @@ details.how[open] summary::before { content: "−"; }
 .sched-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
 .sched-head h3 { font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; letter-spacing: 0.03em; text-transform: uppercase; }
 .sched .tagline { color: var(--ink-3); font-size: 0.85rem; margin-top: -6px; }
-.proj-card { padding: 10px 0 6px; }
+.proj-card { padding: 10px 0 6px; margin-bottom: 12px; }
 .proj-tab { border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .proj-tab th, .proj-tab td { padding: 5px 8px; text-align: center; }
 .proj-tab th:first-child, .proj-tab td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); padding-left: 14px; color: var(--ink-3); font-weight: 600; }
@@ -1932,14 +1932,13 @@ function scheduleHTML(deload, def) {
     }).join('') + '</div>';
   /* top sets across the weeks */
   var cell = function (k, sidX, exX) { var r = wk[k].by[sidX][exX][0]; return fmtW(r.w) + '<small>× ' + r.t + '</small>'; };
-  html += '<div class="card scroll-x proj-card"><table class="proj-tab"><thead><tr><th>Top sets</th>' + wk.map(function (x, k) {
+  var tab = '<div class="card scroll-x proj-card"><table class="proj-tab"><thead><tr><th>Top sets</th>' + wk.map(function (x, k) {
       var d = dateOf(x.start); return '<th class="' + (k === projWeek ? 'on' : '') + '"><button type="button" data-act="proj-week" data-w="' + k + '">' + (k === 0 ? 'Now' : MON[d.getMonth()] + ' ' + d.getDate()) + '</button></th>';
     }).join('') + '</tr></thead><tbody>' +
     [['Bench', 'chestA', 'bench'], ['Squat', 'legsA', 'squat']].map(function (row) {
       return '<tr><td>' + row[0] + '</td>' + wk.map(function (x, k) { return '<td class="' + (k === projWeek ? 'on' : '') + '">' + cell(k, row[1], row[2]) + '</td>'; }).join('') + '</tr>';
-    }).join('') + '</tbody></table></div>' +
-    '<p class="small muted proj-note">Future weeks assume every session is done and every target hit, with about one rep left on top sets. Real progress is lumpier and slows near your best, so treat them as the path the plan is aiming for. Your actual loads always come from what you log.</p>';
-  return html;
+    }).join('') + '</tbody></table></div>';
+  return tab + html + '<p class="small muted proj-note">Future weeks assume every session is done and every target hit, with about one rep left on top sets. Real progress is lumpier and slows near your best, so treat them as the path the plan is aiming for. Your actual loads always come from what you log.</p>';
 }
 
 /* ───────────── Program ───────────── */
