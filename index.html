@@ -128,7 +128,7 @@ h1, h2, h3, p { margin: 0; }
 .chip { flex: none; font-size: 0.76rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; background: var(--surface-2); color: var(--ink-2); }
 .chip.up { background: var(--good-soft); color: var(--good); }
 .chip.down, .chip.reset, .chip.deload { background: var(--warn-soft); color: var(--warn); }
-.chip.new { background: var(--accent-soft); color: var(--accent); }
+.chip.new, .chip.test { background: var(--accent-soft); color: var(--accent); }
 .ex-note { font-size: 0.88rem; color: var(--ink-2); }
 .ex-meta { font-size: 0.82rem; color: var(--ink-3); display: flex; flex-direction: column; gap: 2px; }
 .sets { display: flex; flex-direction: column; gap: 6px; }
@@ -354,6 +354,13 @@ details.how[open] summary::before { content: "−"; }
 .clock { font-size: 0.78rem; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: var(--ink); color: var(--bg); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
 .su-pair { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
 .su-form .su-help { margin: -4px 0 2px; }
+.ds.test { border-color: var(--accent); }
+.ds.test .ds-name { color: var(--accent); }
+.sched-test { color: var(--accent); margin: -2px 0 4px; }
+.test-plan { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.test-plan h3 { font-size: 0.95rem; font-weight: 700; }
+.test-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
+.test-row .field { height: 42px; min-width: 0; }
 .proj-up { color: var(--good); font-weight: 600; white-space: nowrap; }
 .sched { display: flex; flex-direction: column; gap: 10px; }
 .wk-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -576,10 +583,10 @@ function plates(w) {
   [45, 35, 25, 10, 5, 2.5].forEach(function (p) { while (side >= p - 0.001) { out.push(p); side -= p; } });
   return out.join(' + ');
 }
-function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
+function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '7 Dec 2026, build 50';
+var VERSION = '7 Dec 2026, build 51';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -588,7 +595,7 @@ var RETIRED = {
   dbpress: { n: 'Seated Dumbbell Shoulder Press', m: { shoulders: 1, triceps: 0.5 } }
 };
 function exInfo(id) { return EX[id] || RETIRED[id] || { n: id, m: {} }; }
-function defMeta() { return { deloadUntil: '', snooze: 0, bw: [], lastBackup: '', updatedAt: 0, resetAt: 0, deleted: {}, mob: [], mobOff: [], profile: null }; }
+function defMeta() { return { deloadUntil: '', snooze: 0, bw: [], lastBackup: '', updatedAt: 0, resetAt: 0, deleted: {}, mob: [], mobOff: [], profile: null, test: null }; }
 var S = { meta: defMeta(), sessions: [] };
 var drafts = {};
 var curSid = null, summary = null, chartEx = 'bench', storageOK = true, renderedDay = '';
@@ -643,6 +650,7 @@ function cleanMeta(m) {
   if (typeof m.lastBackup === 'string' && ISO.test(m.lastBackup)) o.lastBackup = m.lastBackup;
   o.snooze = Number(m.snooze) || 0; o.updatedAt = Number(m.updatedAt) || 0; o.bw = cleanBW(m.bw); o.resetAt = Number(m.resetAt) || 0;
   o.mob = cleanDays(m.mob); o.mobOff = cleanDays(m.mobOff); o.profile = cleanProfile(m.profile);
+  if (m.test && typeof m.test === 'object' && Number(m.test.t) > 0 && (m.test.d === '' || (typeof m.test.d === 'string' && ISO.test(m.test.d)))) o.test = { d: m.test.d, t: Number(m.test.t) };
   if (m.deleted && typeof m.deleted === 'object' && !Array.isArray(m.deleted)) Object.keys(m.deleted).forEach(function (k) { if (IDRE.test(k) && Number(m.deleted[k]) > 0) o.deleted[k] = Number(m.deleted[k]); });
   return o;
 }
@@ -724,6 +732,7 @@ function mergeStates(a, b) {   /* a = this device, b = the other copy; ties go t
   off.forEach(function (x) { offBy[x.d] = x.t; });
   m.mob = on.filter(function (x) { return x.t > m.resetAt && !(offBy[x.d] >= x.t); });
   m.mobOff = off.filter(function (x) { return x.t > m.resetAt; });
+  m.test = !bm.test ? am.test || null : !am.test ? bm.test : (bm.test.t > am.test.t ? bm.test : am.test);   /* the newest plan wins */
   m.profile = !bm.profile ? am.profile || null : !am.profile ? bm.profile : (bm.profile.t > am.profile.t ? bm.profile : am.profile);   /* the newer setup wins */
   return { meta: m, sessions: sessions };
 }
@@ -732,7 +741,7 @@ function canon(st) {   /* one fixed text form of a log, so two copies can be com
   var m = st.meta;
   return JSON.stringify({ meta: { deloadUntil: m.deloadUntil || '', snooze: m.snooze || 0, lastBackup: m.lastBackup || '', updatedAt: m.updatedAt || 0, resetAt: m.resetAt || 0, deleted: del,
       mob: (m.mob || []).map(function (x) { return [x.d, x.t]; }), mobOff: (m.mobOff || []).map(function (x) { return [x.d, x.t]; }),
-      bw: (m.bw || []).slice().sort(function (x, y) { return x.d < y.d ? -1 : 1; }).map(function (x) { return [x.d, x.w, x.t || 0]; }), profile: m.profile || null },
+      bw: (m.bw || []).slice().sort(function (x, y) { return x.d < y.d ? -1 : 1; }).map(function (x) { return [x.d, x.w, x.t || 0]; }), profile: m.profile || null, test: m.test || null },
     sessions: st.sessions.slice().sort(function (x, y) { return x.id < y.id ? -1 : 1; }) });
 }
 function syncErr(code, msg) { return { sync: true, code: code, msg: msg }; }
@@ -860,7 +869,8 @@ function syncHTML() {
 var DOWF = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 function sidForDow(n) { for (var i = 0; i < ROT.length; i++) if (ROT[i].dow === n) return ROT[i].id; return ROT[0].id; }
 function loggedToday() { var t = todayISO(); return S.sessions.some(function (s) { return s.date === t; }); }
-function defaultSid() { var d = new Date(); if (loggedToday()) d.setDate(d.getDate() + 1); return sidForDow(d.getDay()); }
+function defaultSid() { return sidForDate(loggedToday() ? addDays(todayISO(), 1) : todayISO()); }
+function sidForDate(iso) { return iso === testDate() ? 'test' : sidForDow(dateOf(iso).getDay()); }
 function addDays(iso, n) { var d = dateOf(iso); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function isDeload() { return !!S.meta.deloadUntil && todayISO() <= S.meta.deloadUntil; }
 
@@ -896,12 +906,13 @@ function roundStep(x, ex) { var st = stepOf(ex); return Math.max(st, Math.round(
 function rirCap(ex) { var m = String(ex.rir).match(/\d+/g); return m ? Number(m[m.length - 1]) : 1; }
 function lastDeloadDate() { var d = ''; S.sessions.forEach(function (s) { if (s.deload && s.date > d) d = s.date; }); return d; }
 function plan(exId, n, deload, day) {
+  if (day === 'test' && exId === 'bench') return testPlan();
   var ex = EX[exId], h = hist(exId), lo = ex.range[0], hi = ex.range[1];
   /* A lift done on two days is progressed from the same day's history, because it sits at a different point in each session
      and fatigue differs. The other day is used when this day has no recent record of the lift. */
   var hAll = h;
   if (day && h.length) {
-    var hd = h.filter(function (e) { return e.base || e.day === day; }), own = hd.filter(function (e) { return !e.base; });
+    var hd = h.filter(function (e) { return e.base || e.day === day || e.day === 'test'; }), own = hd.filter(function (e) { return !e.base; });
     if (own.length && own[own.length - 1].date >= addDays(h[h.length - 1].date, -21)) h = hd;   /* starting numbers always count */
   }
   if (ex.type === 'top') { var ht = h.filter(hasTop); if (ht.length) h = ht; }   /* a day with only back-off sets does not move the top set */
@@ -1022,7 +1033,7 @@ function plan(exId, n, deload, day) {
   }
   return { w: w, rows: rows, status: status, note: note, last: last, est: !last };
 }
-var CHIP = { up: '▲ More weight', hold: 'Add reps', down: '▼ Lighter', reset: 'Reset', new: 'Starting load', deload: 'Deload' };
+var CHIP = { test: 'Max test', up: '▲ More weight', hold: 'Add reps', down: '▼ Lighter', reset: 'Reset', new: 'Starting load', deload: 'Deload' };
 function schemeText(exId, n, deload) {
   var ex = EX[exId];
   if (deload) return Math.max(1, Math.ceil(n / 2)) + ' easy sets';
@@ -1040,14 +1051,14 @@ function defaultSets(exId) { for (var i = 0; i < ROT.length; i++) for (var j = 0
 function buildDraft(sid) {
   var sess = sessById(sid), deload = isDeload(), today = todayISO();
   var d = { sid: sess.id, date: today, started: today, deload: deload, easy: false, order: [], n: {}, rows: {}, skip: {}, note: '', bw: '', touched: false, gen: gen };
-  sess.items.forEach(function (it) { d.order.push(it[0]); d.n[it[0]] = it[1]; d.rows[it[0]] = rowsFor(it[0], it[1], deload, sess.id); });
+  sess.items.forEach(function (it) { var n = taperN(it[0], it[1], today); d.order.push(it[0]); d.n[it[0]] = n; d.rows[it[0]] = rowsFor(it[0], n, deload, sess.id); });
   return d;
 }
 function fixDraft(d, key) {
   if (!d || typeof d !== 'object' || !d.rows || typeof d.rows !== 'object') return null;
   var edit = key === '__edit';
   if (edit && (typeof d.editId !== 'string' || !IDRE.test(d.editId))) return null;
-  if (!edit) { delete d.editId; var known = false; ROT.forEach(function (r) { if (r.id === key) known = true; }); if (!known) return null; d.sid = key; }
+  if (!edit) { delete d.editId; var known = key === 'test'; ROT.forEach(function (r) { if (r.id === key) known = true; }); if (!known) return null; d.sid = key; }
   if (!Array.isArray(d.order)) {   /* entry sheet saved by an earlier version */
     if (!hasData(d)) return null;
     d.order = []; d.n = {};
@@ -1124,7 +1135,10 @@ function metaHTML(exId, d, p) {
     if (pl.length) meta.push('Per side: ' + pl.join(' | '));
   }
   if (p && GOAL.ids.indexOf(exId) >= 0) { var gl = goalLine(); if (gl) meta.push(gl); }
-  if (p && ex.type === 'top' && !d.deload && rows[0] && rows[0].k === 'top' && num(rows[0].w) >= 45) {
+  var tn = p && !d.editId ? testNote(exId, d.sid, d.date) : ''; if (tn) meta.unshift(tn);
+  if (p && d.sid === 'test' && exId === 'bench' && rows[0] && num(rows[0].w) >= 45) {
+    var ow = num(rows[0].w); meta.push('Warm-up: bar × 10, ' + rnd(ow * 0.5) + ' × 5, ' + rnd(ow * 0.7) + ' × 3, ' + rnd(ow * 0.85) + ' × 1, then the opener');
+  } else if (p && ex.type === 'top' && !d.deload && rows[0] && rows[0].k === 'top' && num(rows[0].w) >= 45) {
     var tw = num(rows[0].w); meta.push('Warm-up: bar × 10, ' + rnd(tw * 0.5) + ' × 5, ' + rnd(tw * 0.7) + ' × 3, ' + rnd(tw * 0.85) + ' × 1');
   } else if (p && !d.deload && rows[0] && num(rows[0].w) > 0) {
     var ww = num(rows[0].w), pos = d.order.filter(function (id) { return !d.skip[id]; }).indexOf(exId), bar = ex.eq === 'barbell';
@@ -1142,7 +1156,7 @@ function pastHTML(exId) {
 function cardHTML(exId, d) {
   var ex = exInfo(exId), rows = d.rows[exId] || [], n = d.n[exId] || rows.length, edit = !!d.editId;
   var p = (!edit && EX[exId]) ? plan(exId, n, d.deload, d.sid) : null;
-  var scheme = p ? schemeText(exId, n, d.deload) + ' · leave ' + (d.deload ? '4+' : ex.rir) + ' in reserve · rest ' + (ex.rest >= 120 ? (ex.rest / 60) + ' min' : ex.rest + ' s')
+  var scheme = p && d.sid === 'test' && exId === 'bench' ? 'Three singles, building up · rest 3–5 min' : p ? schemeText(exId, n, d.deload) + ' · leave ' + (d.deload ? '4+' : ex.rir) + ' in reserve · rest ' + (ex.rest >= 120 ? (ex.rest / 60) + ' min' : ex.rest + ' s')
                  : rows.length + (rows.length === 1 ? ' set' : ' sets');
   return '<article class="card" data-card="' + exId + '">' +
     '<div class="ex-head"><div><div class="ex-name">' + esc(ex.n) + '</div><div class="ex-scheme">' + scheme + '</div></div>' +
@@ -1249,7 +1263,7 @@ function renderToday() {
     html += '<div class="hero"><p class="sub">' + (curSid === def ? (doneToday ? 'Today is logged · up next, ' + DOWF[sess.dow] : 'Today · ' + DOWF[sess.dow]) : 'Chosen session · usually ' + DOWF[sess.dow]) + (d.deload ? ' · deload' : '') + '</p>' +
       '<h1 class="hero-title">' + esc(sess.name) + '</h1><p class="sub">' + esc(sess.tag) + '</p>' +
       '<div class="hero-row"><label class="small muted" for="sess-date">Date</label><input type="date" id="sess-date" max="' + today + '" value="' + esc(d.date) + '"></div>' +
-      '<div class="picker" role="group" aria-label="Choose a session">' + ROT.map(function (r) {
+      '<div class="picker" role="group" aria-label="Choose a session">' + (def === 'test' || curSid === 'test' ? [testSess()] : []).concat(ROT).map(function (r) {
         return '<button type="button" class="pick" data-act="pick" data-sid="' + r.id + '" aria-pressed="' + (r.id === curSid ? 'true' : 'false') + '">' + (r.id === def ? '<span class="dot"></span>' : '') + DOW[r.dow] + ' · ' + esc(r.name) + '</button>';
       }).join('') + '</div></div>';
     if (d.touched && d.started !== today && d.date !== today) {
@@ -1399,6 +1413,10 @@ function finish(btn) {
     curSid = null; summary = null; renderAll(); location.hash = '#history'; toast('Session updated.');
     return;
   }
+  if (d.sid === 'test') c.entries.forEach(function (e) {   /* the heaviest single you made becomes the top set the app progresses from */
+    if (e.ex !== 'bench') return; var hi = 0; e.sets.forEach(function (x, i) { if (x.w > e.sets[hi].w || (x.w === e.sets[hi].w && x.r > e.sets[hi].r)) hi = i; });
+    e.sets.forEach(function (x, i) { x.k = i === hi ? 'top' : 'work'; });
+  });
   var sess = sessById(d.sid), prs = [], before = {};
   c.entries.forEach(function (e) {
     var n = d.n[e.ex] || defaultSets(e.ex);
@@ -1415,7 +1433,7 @@ function finish(btn) {
   if (bwv) addBW(s.date, bwv, true);
   delete drafts[d.sid]; saveDrafts(); gen++; saveMeta();
   var ups = [];
-  if (!d.deload && !d.easy) c.entries.forEach(function (e) {
+  if (!d.deload && !d.easy && d.sid !== 'test') c.entries.forEach(function (e) {
     var p = plan(e.ex, before[e.ex].n, false, d.sid);
     if (p.w > before[e.ex].w) ups.push(EX[e.ex].n + ': ' + fmtW(before[e.ex].w) + ' → ' + fmtW(p.w) + ' lb');
   });
@@ -1595,7 +1613,7 @@ function goalHTML() {
     '<p class="sub">' + line + '</p>' +
     (g.heaviest < T ? '<p class="small muted">At ' + fmtW(bwInfo().w) + ' lb, ' + T + ' is ' + (T / bwInfo().w).toFixed(2) + ' times your bodyweight.' + own(' Your ' + GOAL.was + ' came at about 180 lb, which was 1.58 times, so gaining a little weight makes the goal noticeably easier.', ' Carrying a little more muscle makes a bench goal noticeably easier, which is why the plan pairs heavy benching with a lot of upper-body volume.') + '</p>' : '') +
     (g.cur < T ? '<p class="small muted">What it takes: a top set of ' + w5 + ' × 5 or ' + w3 + ' × 3 puts the estimate at ' + T + '. Monday\'s top set climbs there 5 lb at a time, and Friday\'s volume bench builds the muscle and practice behind it.</p>' : '') +
-    '<p class="small muted">Estimated max is your best bench set of the last four weeks, using the average of the Mayhew and Wathen equations (the most accurate for bench in comparison studies), counting the reps you logged as left in reserve (up to 3)' + (Math.round(g.low) < Math.round(g.cur) ? '. Treat it as a guide: a more cautious formula reads the same set as ' + Math.round(g.low) + ', and reps in reserve are a judgement call. Only a real single settles it.' : '.') + '</p></div>';
+    testPlanHTML() + '<p class="small muted">Estimated max is your best bench set of the last four weeks, using the average of the Mayhew and Wathen equations (the most accurate for bench in comparison studies), counting the reps you logged as left in reserve (up to 3)' + (Math.round(g.low) < Math.round(g.cur) ? '. Treat it as a guide: a more cautious formula reads the same set as ' + Math.round(g.low) + ', and reps in reserve are a judgement call. Only a real single settles it.' : '.') + '</p></div>';
 }
 
 /* ───────────── Progress ───────────── */
@@ -1648,6 +1666,11 @@ function confirmTap(btn, label) {
 }
 function progressClick(e) {
   var b = e.target.closest ? e.target.closest('[data-act]') : null; if (!b) return;
+  if (b.dataset.act === 'test-save' || b.dataset.act === 'test-clear') {
+    var td = b.dataset.act === 'test-clear' ? '' : $('#test-date').value;
+    if (td && (!ISO.test(td) || td < todayISO())) { toast('Pick today or a later date.'); return; }
+    S.meta.test = { d: td, t: Date.now() }; gen++; saveMeta(); curSid = null; renderAll(); toast(td ? 'Max test planned for ' + fmtDate(td, true) + '.' : 'Max test cancelled.'); return;
+  }
   if (b.dataset.act === 'bw-save') {
     var v = Number($('#bw-in').value);
     if (!(v >= 50 && v <= 700)) { toast('Enter a bodyweight between 50 and 700 lb.'); return; }
@@ -1865,6 +1888,47 @@ function saveSetup() {
   toast(old ? 'Setup updated.' : 'Your program is ready. Today\'s session is below.');
 }
 
+/* ───────────── Max test ─────────────
+   A planned day to test the bench. That day gets its own session: warm-ups, then an opener, a second and a third single
+   from your estimated max (about 91%, 96% and 100%, the usual powerlifting attempt spread). The two heavy bench days in the
+   two weeks before it add a practice single at about 90%, and any bench session in the last six days drops to half its sets,
+   which is how strength athletes taper: volume down by about half for a week while the weight stays heavy (Pritchard 2015,
+   Travis 2020). The heaviest single you make is saved as your top set, so the plan carries on from your new max. */
+var OWNER_TEST = '2026-12-25';   /* the original owner's Christmas Day test */
+function testDate() {
+  var t = S.meta.test, d = t ? t.d : (isOwner() ? OWNER_TEST : '');
+  return d && d >= todayISO() ? d : '';
+}
+function testSess() {
+  var td = testDate();
+  return { id: 'test', dow: td ? dateOf(td).getDay() : 5, name: 'Bench max test', tag: 'Warm up, then three singles building to a new max. Nothing else today.', items: [['bench', 3]] };
+}
+function daysTo(a, b) { return Math.round((dateOf(b).getTime() - dateOf(a).getTime()) / 864e5); }
+function testEst() { var g = goalInfo(); return g ? g.cur : bestE1('bench'); }
+function testPlan() {
+  var est = testEst(), h = hist('bench'), a = [rnd(est * 0.91), rnd(est * 0.96), rnd(est)];
+  if (a[1] <= a[0]) a[1] = a[0] + 5; if (a[2] <= a[1]) a[2] = a[1] + 5;
+  return { w: a[0], rows: a.map(function (w) { return { k: 'work', w: w, t: 1 }; }), status: 'test', last: h[h.length - 1], est: false,
+    note: 'Estimated max ' + Math.round(est) + '. Opener ' + a[0] + ' should move fast. Second ' + a[1] + '. Take the third, ' + a[2] + ', only if the second moved well; otherwise repeat the second or stop. Rest 3–5 minutes between singles with a spotter or the safeties set. Leave blank any single you miss: the heaviest one you make becomes your top set.' };
+}
+function taperN(exId, n, date) {
+  var td = testDate(); if (!td || date >= td || daysTo(date, td) > 6) return n;
+  return exId === 'bench' || exId === 'benchvol' ? 2 : n;   /* half the bench volume in the last six days */
+}
+function testNote(exId, sid, date) {
+  var td = testDate(); if (!td || !date || date >= td || sid === 'test') return '';
+  var dd = daysTo(date, td), when = fmtDate(td);
+  if (exId === 'bench' && dd >= 3 && dd <= 13) return 'Practice single for your max test on ' + when + ': after the top set, work up to ' + rnd(testEst() * 0.9) + ' × 1 with a rep in the tank.' + (dd <= 6 ? ' One back-off today so you arrive fresh.' : '');
+  if ((exId === 'bench' || exId === 'benchvol') && dd <= 6) return 'Max test on ' + when + ': half the bench sets this session so you arrive fresh.';
+  return '';
+}
+function testPlanHTML() {
+  var td = testDate(), today = todayISO();
+  return '<div class="test-plan"><h3>Max test</h3><p class="small muted">' + (td ? 'Planned for ' + fmtDate(td, true) + (daysTo(today, td) === 0 ? ', today' : ', in ' + daysTo(today, td) + (daysTo(today, td) === 1 ? ' day' : ' days')) + '. That day becomes a max-test session with your warm-ups and three attempts, the heavy bench days before it add practice singles, and the last few bench sessions drop to half their sets.' : 'Pick a day to test your bench. The app plans the attempts, adds practice singles in the two weeks before, and tapers the last few sessions.') + '</p>' +
+    '<div class="test-row"><input type="date" id="test-date" class="field" aria-label="Max test date" min="' + today + '" value="' + esc(td) + '"><button type="button" class="btn" data-act="test-save">' + (td ? 'Move' : 'Plan it') + '</button>' +
+    (td ? '<button type="button" class="btn" data-act="test-clear">Cancel</button>' : '') + '</div></div>';
+}
+
 /* ───────────── Coming weeks ─────────────
    Runs the progression engine forward on a scratch copy of the log, as if every planned session were done and every
    target hit: top sets with about one rep left, back-offs with two, other sets at the planned effort. Nothing is saved;
@@ -1877,14 +1941,15 @@ function projection() {
   try {
     S.sessions = sim;
     for (i = 0; i < PROJ_WEEKS * 7; i++) {
-      var date = addDays(d0, i), sess = sessById(sidForDow(dateOf(date).getDay())), k = Math.floor(i / 7), out = {}, entries = [];
+      var date = addDays(d0, i), sess = sessById(sidForDate(date)), k = Math.floor(i / 7), out = {}, entries = [];
       if (!weeks[k]) weeks[k] = { start: date, by: {}, dates: {} };
       sess.items.forEach(function (it) {
-        var p = plan(it[0], it[1], false, sess.id), ex = EX[it[0]], rr = ex.type === 'top' ? 1 : rirCap(ex);
+        var p = plan(it[0], taperN(it[0], it[1], date), false, sess.id), ex = EX[it[0]], rr = ex.type === 'top' ? 1 : rirCap(ex);
         out[it[0]] = p.rows;
         entries.push({ ex: it[0], sets: p.rows.map(function (r) { return { k: r.k, w: r.w, r: r.t, rir: r.k === 'bo' ? 2 : rr }; }) });
       });
       weeks[k].by[sess.id] = out; weeks[k].dates[sess.id] = date;
+      if (sess.id === 'test') continue;   /* a test is not projected forward: its result decides what comes next */
       sim.push({ id: 'proj' + i, t: i + 1, date: date, sid: sess.id, name: sess.name, deload: false, entries: entries, note: '' });
     }
   } finally { S.sessions = real; }
@@ -1892,13 +1957,16 @@ function projection() {
   return weeks;
 }
 var projDay = null;
-var SHORT = { chestA: 'Chest', backA: 'Back', legsB: 'Legs', arms: 'Arms', chestB: 'Chest', backB: 'Back', legsA: 'Squat' };
+var SHORT = { test: 'Max', chestA: 'Chest', backA: 'Back', legsB: 'Legs', arms: 'Arms', chestB: 'Chest', backB: 'Back', legsA: 'Squat' };
 function repsList(rows) {
   var t = rows.map(function (r) { return r.tr || r.t; });
   return t.every(function (x) { return x === t[0]; }) ? rows.length + ' × ' + t[0] : rows.length + ' sets: ' + t.join(', ');
 }
 function schedRowHTML(exId, rows, est, first) {
   var ex = EX[exId], load, sub, gain = first ? rows[0].w - first[0].w : 0;
+  if (rows.length && rows.every(function (r) { return r.k === 'work' && r.t === 1; }) && ex.type === 'top') {   /* the max test */
+    return '<div class="prog-row"><span>' + esc(ex.n) + '</span><span class="r-load">' + fmtW(rows[rows.length - 1].w) + ' lb</span><span class="r-sub">Singles: ' + rows.map(function (r) { return fmtW(r.w); }).join(' → ') + '</span></div>';
+  }
   if (ex.type === 'top') {
     var bo = rows.filter(function (r) { return r.k === 'bo'; }), top = rows.filter(function (r) { return r.k === 'top'; });
     if (top.length) { load = fmtW(top[0].w) + (bo.length ? ' / ' + fmtW(bo[0].w) : '') + ' lb'; sub = 'Top set × ' + top[0].t + (bo.length ? ', then ' + repsList(bo) : ''); }
@@ -1918,17 +1986,18 @@ function scheduleHTML(deload, def) {
     '<button type="button" class="wk-btn" data-act="proj-week" data-w="' + (projWeek + 1) + '" aria-label="Next week"' + (projWeek === wk.length - 1 ? ' disabled' : '') + '>›</button></div>' +
     '<div class="day-strip" role="group" aria-label="Day">';
   for (i = 0; i < 7; i++) {
-    var dd = addDays(w.start, i), d = dateOf(dd), r = sessById(sidForDow(d.getDay()));
-    html += '<button type="button" class="ds' + (r.opt ? ' opt' : '') + (dd === today ? ' today' : '') + '" data-act="proj-day" data-sid="' + r.id + '" aria-pressed="' + (r.id === sid) + '" aria-label="' + DOWF[d.getDay()] + ' ' + MON[d.getMonth()] + ' ' + d.getDate() + ', ' + esc(r.name) + '">' +
+    var dd = addDays(w.start, i), d = dateOf(dd), r = sessById(sidForDate(dd));
+    html += '<button type="button" class="ds' + (r.opt ? ' opt' : '') + (r.id === 'test' ? ' test' : '') + (dd === today ? ' today' : '') + '" data-act="proj-day" data-sid="' + r.id + '" aria-pressed="' + (r.id === sid) + '" aria-label="' + DOWF[d.getDay()] + ' ' + MON[d.getMonth()] + ' ' + d.getDate() + ', ' + esc(r.name) + '">' +
       '<span class="ds-dow">' + DOW[d.getDay()] + '</span><span class="ds-date">' + d.getDate() + '</span><span class="ds-name">' + SHORT[r.id] + '</span></button>';
   }
   html += '</div>';
   var first = wk[0].by[sid];
   html += '<div class="sched-head"><h3>' + esc(sess.name) + '</h3><span class="chip' + (projWeek === 0 && sid === def ? ' new' : '') + '">' + (projWeek === 0 && sid === def ? 'Up next' : fmtDate(date)) + '</span></div>' +
-    '<p class="tagline">' + esc(sess.tag) + '</p>' +
+    '<p class="tagline">' + esc(sess.opt && addDays(date, 1) === testDate() ? 'Optional, and best skipped: rest the day before your max test.' : sess.tag) + '</p>' +
     sess.items.map(function (it) {
-      if (projWeek === 0) { var p = plan(it[0], it[1], deload, sid); return schedRowHTML(it[0], p.rows, p.est, null); }
-      return schedRowHTML(it[0], w.by[sid][it[0]], false, first[it[0]]);
+      var tn = testNote(it[0], sid, date), extra = tn ? '<p class="small sched-test">' + esc(tn) + '</p>' : '';
+      if (projWeek === 0) { var p = plan(it[0], taperN(it[0], it[1], date), deload, sid); return schedRowHTML(it[0], p.rows, p.est, null) + extra; }
+      return schedRowHTML(it[0], w.by[sid][it[0]], false, first && first[it[0]]) + extra;
     }).join('') + '</div>';
   /* top sets across the weeks */
   var cell = function (k, sidX, exX) { var r = wk[k].by[sidX][exX][0]; return fmtW(r.w) + '<small>× ' + r.t + '</small>'; };
@@ -1979,7 +2048,7 @@ function renderProgram() {
     '<h3>Warm up with purpose</h3><p>The part of a warm-up with the clearest support is the specific one: a few lighter sets of the lift you are about to do, building toward the working weight. In a systematic review of warm-ups for resistance training, specific sets at loads close to the working weight helped maximal strength and reps, while adding general activity on top gave mixed results [19]. So each session opens with a short general routine to raise body temperature and move the joints you are about to load, then ramp sets printed on the first lift, and a single feeler set before later heavy lifts. Long static stretches right before lifting can slightly reduce performance, so keep holds short and stretch properly after training.</p>' +
     '<h3>No Romanian deadlifts' + own(' for now', '') + '</h3><p>' + own('Your log showed lower-back tightness on three hinge days in a row, one cut short and one with the RDL skipped, on top of squats, rows and standing shifts that also load the back. The RDL was the most back-heavy exercise that was not essential to your goals', 'The RDL loads the lower back heavily on top of squats and rows, and it is not needed for size or for the bench') + ', so Wednesday uses lying and seated leg curls instead. Leg curls grow the hamstrings well, including a part the RDL barely trains, so hamstring volume is unchanged. That left the glutes with only the squat, so Wednesday now opens with Bulgarian split squats: about twice the glute work, and dumbbells at your sides load the spine far less than a barbell. Full-depth squatting patterns grow the glutes well (Kubo 2019). Both leg extensions stay, because they reach the rectus femoris, the part of the quads squats largely miss (Ema 2013). Quads move to about 12 hard sets a week, still well within what two short leg days recover from. ' + own('If your back stays settled for a month or more, the RDL can come back.', 'If you want hinge strength for a deadlift or a meet, a Romanian deadlift can take the place of the lying leg curl.') + '</p>' +
     '<h3>Forearms</h3><p>Rows, curls and grip work train the forearms a little, but direct work is what grows them. Wrist curls train the flexors on the palm side through a full stretch, and reverse curls train the brachioradialis and extensors on top, which is most of what makes a forearm look thick. Both go at the end of a session, after the heavy pulling, so a tired grip costs nothing. How big forearms can get depends a lot on genetics, so judge them over months, not weeks.</p>' +
-    '<h3>Testing your max</h3><p>When your estimate reaches the number you want to test, practise it first: for two Mondays, after the top set, work up to one heavy single at about 90% of the estimate, leaving a rep in the tank. In the week of the test, cut Friday\'s volume bench to two sets so you arrive fresh. Then on Monday warm up, take singles in 5–10 lb jumps, and stop at the first one that slows down badly. Log the best single as your top set and the app recalculates from it.</p>' +
+    '<h3>Testing your max</h3><p>Plan a test day under the goal on the Progress tab and the app builds the run-up. The heavy bench days in the two weeks before it add a practice single at about 90% of your estimate, with a rep in the tank. Bench sessions in the last six days drop to half their sets while the weight stays heavy, the taper strength athletes use (cutting volume by about half for about a week) [20]. On the day, a max-test session replaces the usual one: warm-ups, then an opener at about 91% of your estimate, a second at about 96% and a third at about 100%, the usual powerlifting attempt spread. Take the third only if the second moved well. The heaviest single you make is saved as your top set, and the plan carries on from it.</p>' +
     '<h3>Progress by reps, then load</h3><p>Adding reps at a fixed load and adding load at fixed reps produced similar growth over 8 weeks [13]. Double progression uses both, and it works with 5 lb jumps on small lifts.</p>' +
     '<h3>Deloads are optional</h3><p>A scheduled week off in the middle of a 9-week programme did not improve growth and slightly reduced strength gains in Coleman 2024 [14]. So the app offers a deload every five to six weeks and leaves the choice to how you feel. Training six or seven days in a row is fine while each muscle gets its two days of recovery, and Thursday is the day to drop when you feel run down.</p>' +
     '<h3>Outside the gym</h3><p>Protein at about 1.6 g per kg of bodyweight per day captures most of the benefit for muscle gain [15], and 1.6–2.2 g per kg is the range recommended for lifters trying to add size [18]. The same review recommends gaining 0.25–0.5% of bodyweight a week, with experienced lifters at the slow end on a surplus of only 5–10%, because faster gain adds fat, not muscle. The Progress tab turns those into numbers for your current weight and checks your trend against them. Seven or more hours of sleep does the rest.</p>' +
@@ -2003,6 +2072,7 @@ function renderProgram() {
     '<li>Androulakis-Korakakis P, et al. The minimum effective training dose required for 1RM strength in powerlifters. Front Sports Act Living. 2021.</li>' +
     '<li>Iraki J, Fitschen P, Espinar S, Helms E. Nutrition recommendations for bodybuilders in the off-season: a narrative review. Sports. 2019;7(7):154.</li>' +
     '<li>Ribeiro B, et al. The effect of warm-up in resistance training and strength performance: a systematic review. Motricidade. 2021;17(1):87–94.</li>' +
+    '<li>Travis SK, Mujika I, Gentles JA, Stone MH, Bazyler CD. Tapering and peaking maximal strength for powerlifting performance: a review. Sports. 2020;8(9):125.</li>' +
     '</ol><p class="small">This is a training plan, not medical advice. ' + own('Let whoever is managing the hip set the limits for squats and RDLs.', 'If you are working around an injury, let whoever manages it set the limits.') + '</p></div>';
   el.innerHTML = html;
 }
