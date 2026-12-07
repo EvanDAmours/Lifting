@@ -355,7 +355,35 @@ details.how[open] summary::before { content: "−"; }
 .su-pair { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
 .su-form .su-help { margin: -4px 0 2px; }
 .proj-up { color: var(--good); font-weight: 600; white-space: nowrap; }
-.proj-pick { margin-bottom: 10px; }
+.sched { display: flex; flex-direction: column; gap: 10px; }
+.wk-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wk-btn { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 1.4rem; line-height: 1; display: grid; place-items: center; padding: 0 0 3px; }
+.wk-btn:disabled { opacity: 0.3; }
+.wk-title { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.wk-title strong { font-family: var(--font-display); font-size: 1.15rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.wk-title span { color: var(--ink-3); font-size: 0.8rem; }
+.day-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.ds { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 12px; padding: 7px 0 6px; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
+.ds-dow { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.ds-date { font-size: 1.05rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ds-name { font-size: 0.6rem; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds.opt { border-style: dashed; }
+.ds.today .ds-date { color: var(--accent); }
+.ds[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); }
+.ds[aria-pressed="true"] span { color: var(--bg); }
+.sched-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.sched-head h3 { font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; letter-spacing: 0.03em; text-transform: uppercase; }
+.sched .tagline { color: var(--ink-3); font-size: 0.85rem; margin-top: -6px; }
+.proj-card { padding: 10px 0 6px; }
+.proj-tab { border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.proj-tab th, .proj-tab td { padding: 5px 8px; text-align: center; }
+.proj-tab th:first-child, .proj-tab td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); padding-left: 14px; color: var(--ink-3); font-weight: 600; }
+.proj-tab th button { border: 0; background: none; color: var(--ink-3); font: inherit; font-weight: 600; padding: 2px 4px; }
+.proj-tab td { font-weight: 600; }
+.proj-tab td small { display: block; font-weight: 500; color: var(--ink-3); font-size: 0.72rem; }
+.proj-tab .on { background: var(--accent-soft); }
+.proj-tab th.on button { color: var(--accent); }
+.proj-note { margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) { .btn, .nav a svg, .set input, .set select { transition: none; } .btn:active { transform: none; } }
 </style>
 
@@ -551,7 +579,7 @@ function plates(w) {
 function sessById(id) { for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '7 Dec 2026, build 49';
+var VERSION = '7 Dec 2026, build 50';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1294,7 +1322,8 @@ function todayInput(e) {
 function todayClick(e) {
   var b = e.target.closest ? e.target.closest('[data-act]') : null; if (!b) return;
   var act = b.dataset.act, d;
-  if (act === 'proj-week') { projWeek = Number(b.dataset.w) || 0; renderProgram(); return; }
+  if (act === 'proj-week') { projWeek = Math.max(0, Math.min(PROJ_WEEKS - 1, Number(b.dataset.w) || 0)); renderProgram(); return; }
+  if (act === 'proj-day') { projDay = b.dataset.sid; renderProgram(); return; }
   if (act === 'setup-save') { saveSetup(); return; }
   if (act === 'setup-cancel') { setupEdit = false; renderToday(); location.hash = '#data'; return; }
   if (act === 'setup-restore') { location.hash = '#data'; return; }
@@ -1862,45 +1891,62 @@ function projection() {
   projCache = weeks; projKey = key;
   return weeks;
 }
-function repsList(rows) { var t = rows.map(function (r) { return r.t; }); return t.every(function (x) { return x === t[0]; }) ? rows.length + ' × ' + t[0] : t.join(', '); }
-function projRowHTML(sid, exId) {
-  var wk = projection(), rows = wk[projWeek].by[sid][exId], first = wk[0].by[sid][exId], ex = EX[exId], load, sub, gain = rows[0].w - first[0].w;
+var projDay = null;
+var SHORT = { chestA: 'Chest', backA: 'Back', legsB: 'Legs', arms: 'Arms', chestB: 'Chest', backB: 'Back', legsA: 'Squat' };
+function repsList(rows) {
+  var t = rows.map(function (r) { return r.tr || r.t; });
+  return t.every(function (x) { return x === t[0]; }) ? rows.length + ' × ' + t[0] : rows.length + ' sets: ' + t.join(', ');
+}
+function schedRowHTML(exId, rows, est, first) {
+  var ex = EX[exId], load, sub, gain = first ? rows[0].w - first[0].w : 0;
   if (ex.type === 'top') {
-    var bo = rows.filter(function (r) { return r.k === 'bo'; });
-    load = fmtW(rows[0].w) + ' / ' + fmtW(bo.length ? bo[0].w : rows[0].w) + ' lb';
-    sub = 'Top set × ' + rows[0].t + (bo.length ? ', then ' + repsList(bo) : '');
+    var bo = rows.filter(function (r) { return r.k === 'bo'; }), top = rows.filter(function (r) { return r.k === 'top'; });
+    if (top.length) { load = fmtW(top[0].w) + (bo.length ? ' / ' + fmtW(bo[0].w) : '') + ' lb'; sub = 'Top set × ' + top[0].t + (bo.length ? ', then ' + repsList(bo) : ''); }
+    else { load = fmtW(rows[0].w) + ' lb'; sub = repsList(rows); }   /* a deload week has no top set */
   } else { load = fmtW(rows[0].w) + ' lb'; sub = repsList(rows); }
-  return '<div class="prog-row"><span>' + esc(ex.n) + '</span><span class="r-load">' + load + '</span><span class="r-sub">' + sub +
+  return '<div class="prog-row"><span>' + esc(ex.n) + '</span><span class="r-load">' + load + '</span><span class="r-sub">' + sub + (est ? ' · starting estimate' : '') +
     (gain > 0 ? ' <span class="proj-up">▲ ' + fmtW(gain) + ' lb</span>' : '') + '</span></div>';
 }
-function projPath(sid, exId) {
-  return projection().map(function (w) { var r = w.by[sid] && w.by[sid][exId]; return r ? fmtW(r[0].w) + ' × ' + r[0].t : ''; }).filter(Boolean).join(' → ');
-}
-function projPickerHTML() {
-  var wk = projection();
-  return '<div class="picker proj-pick" role="group" aria-label="Week to show">' + wk.map(function (w, k) {
-      var d = dateOf(w.start);
-      return '<button type="button" class="pick" data-act="proj-week" data-w="' + k + '" aria-pressed="' + (k === projWeek) + '">' + (k === 0 ? 'This week' : 'Week of ' + MON[d.getMonth()] + ' ' + d.getDate()) + '</button>';
-    }).join('') + '</div>' +
-    (projWeek > 0 ? '<div class="note-box info"><span><strong>Projection.</strong> What the plan prescribes in ' + projWeek + (projWeek === 1 ? ' week' : ' weeks') + ' if every session is done and every target hit, with about one rep left on top sets. Real progress is lumpier and slows as you near your best, so read it as the path the program is aiming for. Your actual loads always come from what you log.</span>' +
-      '<span class="small">Bench top set, week by week: ' + projPath('chestA', 'bench') + '</span><span class="small">Squat top set: ' + projPath('legsA', 'squat') + '</span></div>' : '');
+function scheduleHTML(deload, def) {
+  var wk = projection(), w = wk[projWeek], today = todayISO(), i;
+  var sid = projDay && w.dates[projDay] ? projDay : def, sess = sessById(sid), date = w.dates[sid];
+  var end = addDays(w.start, 6), ds = dateOf(w.start), de = dateOf(end);
+  var range = MON[ds.getMonth()] + ' ' + ds.getDate() + ' – ' + (de.getMonth() !== ds.getMonth() ? MON[de.getMonth()] + ' ' : '') + de.getDate();
+  var html = '<div class="card sched">' +
+    '<div class="wk-nav"><button type="button" class="wk-btn" data-act="proj-week" data-w="' + (projWeek - 1) + '" aria-label="Previous week"' + (projWeek === 0 ? ' disabled' : '') + '>‹</button>' +
+    '<div class="wk-title"><strong>' + (projWeek === 0 ? 'This week' : projWeek === 1 ? 'Next week' : 'In ' + projWeek + ' weeks') + '</strong><span>' + range + (projWeek > 0 ? ' · projected' : '') + '</span></div>' +
+    '<button type="button" class="wk-btn" data-act="proj-week" data-w="' + (projWeek + 1) + '" aria-label="Next week"' + (projWeek === wk.length - 1 ? ' disabled' : '') + '>›</button></div>' +
+    '<div class="day-strip" role="group" aria-label="Day">';
+  for (i = 0; i < 7; i++) {
+    var dd = addDays(w.start, i), d = dateOf(dd), r = sessById(sidForDow(d.getDay()));
+    html += '<button type="button" class="ds' + (r.opt ? ' opt' : '') + (dd === today ? ' today' : '') + '" data-act="proj-day" data-sid="' + r.id + '" aria-pressed="' + (r.id === sid) + '" aria-label="' + DOWF[d.getDay()] + ' ' + MON[d.getMonth()] + ' ' + d.getDate() + ', ' + esc(r.name) + '">' +
+      '<span class="ds-dow">' + DOW[d.getDay()] + '</span><span class="ds-date">' + d.getDate() + '</span><span class="ds-name">' + SHORT[r.id] + '</span></button>';
+  }
+  html += '</div>';
+  var first = wk[0].by[sid];
+  html += '<div class="sched-head"><h3>' + esc(sess.name) + '</h3><span class="chip' + (projWeek === 0 && sid === def ? ' new' : '') + '">' + (projWeek === 0 && sid === def ? 'Up next' : fmtDate(date)) + '</span></div>' +
+    '<p class="tagline">' + esc(sess.tag) + '</p>' +
+    sess.items.map(function (it) {
+      if (projWeek === 0) { var p = plan(it[0], it[1], deload, sid); return schedRowHTML(it[0], p.rows, p.est, null); }
+      return schedRowHTML(it[0], w.by[sid][it[0]], false, first[it[0]]);
+    }).join('') + '</div>';
+  /* top sets across the weeks */
+  var cell = function (k, sidX, exX) { var r = wk[k].by[sidX][exX][0]; return fmtW(r.w) + '<small>× ' + r.t + '</small>'; };
+  html += '<div class="card scroll-x proj-card"><table class="proj-tab"><thead><tr><th>Top sets</th>' + wk.map(function (x, k) {
+      var d = dateOf(x.start); return '<th class="' + (k === projWeek ? 'on' : '') + '"><button type="button" data-act="proj-week" data-w="' + k + '">' + (k === 0 ? 'Now' : MON[d.getMonth()] + ' ' + d.getDate()) + '</button></th>';
+    }).join('') + '</tr></thead><tbody>' +
+    [['Bench', 'chestA', 'bench'], ['Squat', 'legsA', 'squat']].map(function (row) {
+      return '<tr><td>' + row[0] + '</td>' + wk.map(function (x, k) { return '<td class="' + (k === projWeek ? 'on' : '') + '">' + cell(k, row[1], row[2]) + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<p class="small muted proj-note">Future weeks assume every session is done and every target hit, with about one rep left on top sets. Real progress is lumpier and slows near your best, so treat them as the path the plan is aiming for. Your actual loads always come from what you log.</p>';
+  return html;
 }
 
 /* ───────────── Program ───────────── */
 function renderProgram() {
   if (gateTab('#v-program')) return;
   var el = $('#v-program'), vp = volumePlanned(false), vpa = volumePlanned(true), deload = isDeload(), def = defaultSid();
-  var html = '<h2 class="h-sec">The week</h2><p class="sub">' + own('Your split, kept as it is: ', 'The split: ') + 'chest, back, legs, then chest, back, legs again, with Thursday as an arm day or a rest day. Both chest days start with the bench press: heavy on Monday, volume on Friday. The app opens on the session for today, and you can pick any other.</p>';
-  html += projPickerHTML();
-  html += ROT.map(function (r) {
-    var pw = projWeek > 0 ? projection()[projWeek] : null;
-    return '<div class="card prog-sess"><h3>' + DOWF[r.dow] + ' · ' + esc(r.name) + (pw ? ' <span class="chip">' + fmtDate(pw.dates[r.id]) + '</span>' : r.id === def ? ' <span class="chip new">Up next</span>' : '') + '</h3><p class="tagline">' + esc(r.tag) + '</p>' + r.items.map(function (it) {
-      if (pw) return projRowHTML(r.id, it[0]);
-      var p = plan(it[0], it[1], deload, r.id), ex = EX[it[0]];
-      var load = ex.type === 'top' && !deload ? fmtW(p.rows[0].w) + ' / ' + fmtW(p.rows[1].w) + ' lb' : fmtW(p.rows[0].w) + ' lb';
-      return '<div class="prog-row"><span>' + esc(ex.n) + '</span><span class="r-load">' + load + '</span><span class="r-sub">' + schemeText(it[0], it[1], deload) + (p.est ? ' · starting estimate' : '') + '</span></div>';
-    }).join('') + '</div>';
-  }).join('');
+  var html = '<h2 class="h-sec">Schedule</h2><p class="sub">' + own('Your split, kept as it is: ', 'The split: ') + 'chest, back, legs, twice a week, with Thursday as an optional arm day. Pick a week and a day to see what is planned.</p>' + scheduleHTML(deload, def);
 
   html += '<h2 class="h-sec">Sets per week</h2><div class="card scroll-x"><table class="data"><thead><tr><th>Muscle</th><th>6 days</th><th>With arm day</th><th>Target</th></tr></thead><tbody>' +
     MUSCLES.map(function (m) { return '<tr><td>' + m[1] + '</td><td>' + (Math.round((vp[m[0]] || 0) * 10) / 10) + '</td><td>' + (Math.round((vpa[m[0]] || 0) * 10) / 10) + '</td><td>' + m[2] + '–' + m[3] + '</td></tr>'; }).join('') +
