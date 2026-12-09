@@ -445,11 +445,11 @@ var EX = {
               cue: 'Lower under control to the upper chest. When all 3 sets reach 10 reps, the load goes up.' },
   incdb:    { n: 'Incline Dumbbell Press', eq: 'db', type: 'dp', range: [8, 12], inc: 5, rest: 150, rir: '1–2', m: { chest: 1, triceps: 0.5, shoulders: 0.5 },
               cue: 'Bench on setting 4. Let the dumbbells travel deep for a full stretch at the bottom.' },
-  cablefly: { n: 'Cable Fly', eq: 'cable', type: 'dp', range: [10, 15], inc: 5, rest: 90, rir: '0–1', start: 25, m: { chest: 1 },
+  cablefly: { n: 'Cable Fly', eq: 'cable', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '0–1', start: 25, m: { chest: 1 },
               cue: 'Stand between the cable towers, handles at about shoulder height, one foot forward. Soft elbows, let the handles pull your arms back until the chest is fully stretched, then hug them together in front of your chest. Keeps tension on the chest the whole way, unlike a dumbbell fly. Weight is per side. If the cables are taken, the pec deck works the same way.' },
-  dbfly:    { n: 'Dumbbell Fly', eq: 'db', type: 'dp', range: [10, 15], inc: 5, rest: 90, rir: '0–1', start: 35, m: { chest: 1 },
+  dbfly:    { n: 'Dumbbell Fly', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 90, rir: '0–1', start: 35, m: { chest: 1 },
               cue: 'Flat or slightly inclined bench, so you never wait for a machine. Slight bend in the elbows, lower until the chest is deeply stretched, then squeeze up to just short of the top, where the tension drops off. Weight is per hand.' },
-  pecdeck:  { n: 'Pec Deck', eq: 'machine', type: 'dp', range: [10, 15], inc: 5, rest: 90, rir: '0–1', m: { chest: 1 },
+  pecdeck:  { n: 'Pec Deck', eq: 'machine', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '0–1', m: { chest: 1 },
               cue: 'Set the seat so the stretch is deep but comfortable. Safe to take the last set to failure.' },
   pulldown: { n: 'Lat Pulldown', eq: 'machine', type: 'dp', range: [8, 12], inc: 5, rest: 120, rir: '1–2', m: { back: 1, biceps: 0.5 },
               cue: 'Full hang at the top, pull the elbows down to your sides, no swinging.' },
@@ -457,35 +457,35 @@ var EX = {
               cue: 'Saturday\'s pulldown comes after both rows, so it runs lighter than Tuesday\'s fresh pulldown and keeps its own record. Full hang at the top, elbows down to your sides, no swinging.' },
   dbrow:    { n: 'Single-Arm Dumbbell Row', eq: 'db', type: 'dp', range: [8, 12], inc: 5, rest: 120, rir: '1–2', m: { back: 1, biceps: 0.5 },
               cue: 'Let the shoulder blade stretch forward at the bottom, then row to the hip. Log the reps per arm.' },
-  cablerow: { n: 'Seated Cable Row, wide grip', eq: 'cable', type: 'dp', range: [8, 15], inc: 20, rest: 120, rir: '1–2', start: 160, m: { back: 1, biceps: 0.5 },
-              cue: 'Wide-grip attachment, hands at or just outside shoulder width. Reach forward for a full stretch, pull to the lower ribs, keep the torso still. This stack moves in 20 lb steps, so the rep range runs to 15: build reps at one weight until every set reaches 15, then take the next plate.' },
-  latraise: { n: 'Lateral Raise', eq: 'db', type: 'dp', range: [12, 20], inc: 5, rest: 75, rir: '0–1', start: 20, m: { shoulders: 1 },
-              cue: 'Cable or dumbbell. The rep range is wide on purpose, because the jump to the next weight is large. Take sets close to failure.' },
-  reardelt: { n: 'Reverse Pec Deck', eq: 'machine', type: 'dp', range: [12, 20], inc: 5, rest: 60, rir: '0–1', start: 80, m: { shoulders: 1, back: 0.5 },
+  cablerow: { n: 'Seated Cable Row, wide grip', eq: 'cable', type: 'dp', range: [6, 12], inc: 20, rest: 120, rir: '1–2', start: 160, m: { back: 1, biceps: 0.5 },
+              cue: 'Wide-grip attachment, hands at or just outside shoulder width. Reach forward for a full stretch, pull to the lower ribs, keep the torso still. Cable-row stacks move in big steps, so the range starts at 6: build reps at one weight until your sets reach 12, then take the next plate.' },
+  latraise: { n: 'Lateral Raise', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 75, rir: '0–1', start: 20, m: { shoulders: 1 },
+              cue: 'Cable or dumbbell. The range starts at 6 because the jump to the next dumbbell is large. Take sets close to failure.' },
+  reardelt: { n: 'Reverse Pec Deck', eq: 'machine', type: 'dp', range: [8, 12], inc: 5, rest: 60, rir: '0–1', start: 80, m: { shoulders: 1, back: 0.5 },
               cue: 'Lead with the elbows and keep the traps quiet. If the machine is taken, tap Skip today and add Rear Delt Dumbbell Fly instead.' },
-  reardb:   { n: 'Rear Delt Dumbbell Fly', eq: 'db', type: 'dp', range: [12, 20], inc: 5, rest: 60, rir: '0–1', start: 20, m: { shoulders: 1, back: 0.5 },
+  reardb:   { n: 'Rear Delt Dumbbell Fly', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 60, rir: '0–1', start: 20, m: { shoulders: 1, back: 0.5 },
               cue: 'Tuesday\'s rear-delt exercise, and the stand-in for the reverse pec deck on Saturday. Chest on an incline bench set low, or hinge over. Sweep the dumbbells out wide with soft elbows, lead with the elbows, no swinging.' },
-  ohtri:    { n: 'Overhead Cable Triceps Extension', eq: 'cable', type: 'dp', range: [10, 15], inc: 5, rest: 90, rir: '0–1', start: 50, m: { triceps: 1 },
+  ohtri:    { n: 'Overhead Cable Triceps Extension', eq: 'cable', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '0–1', start: 50, m: { triceps: 1 },
               cue: 'Face away from the stack with the rope behind your head. The overhead position trains the long head at a long muscle length, which produced more triceps growth than pushdowns in Maeo 2023.' },
   skull:    { n: 'Barbell Skull Crusher, flat', eq: 'bar', type: 'dp', range: [8, 12], inc: 10, rest: 90, rir: '1', m: { triceps: 1 },
               cue: 'Flat bench, which is easier on the elbows than incline. Lower just behind the head so the triceps are stretched at the bottom. Fixed bars here go up in 10 lb steps, so it is fine to finish with two lighter sets: the app builds on your heavier ones. Weight is the total bar load.' },
-  pushdown: { n: 'Triceps Pushdown', eq: 'cable', type: 'dp', range: [10, 15], inc: 5, rest: 75, rir: '0–1', start: 60, m: { triceps: 1 },
+  pushdown: { n: 'Triceps Pushdown', eq: 'cable', type: 'dp', range: [8, 12], inc: 5, rest: 75, rir: '0–1', start: 60, m: { triceps: 1 },
               cue: 'Elbows pinned to your sides, full lockout.' },
-  inccurl:  { n: 'Incline Dumbbell Curl', eq: 'db', type: 'dp', range: [8, 15], inc: 5, rest: 90, rir: '0–1', start: 30, m: { biceps: 1 },
+  inccurl:  { n: 'Incline Dumbbell Curl', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 90, rir: '0–1', start: 30, m: { biceps: 1 },
               cue: 'Bench at about 55 degrees with the arms hanging behind the body, so the biceps start from a stretch. No swinging.' },
-  dbcurlfin: { n: 'Dumbbell Curl, finisher', eq: 'db', type: 'dp', range: [8, 15], inc: 5, rest: 60, rir: '0–1', start: 35, m: { biceps: 1 },
+  dbcurlfin: { n: 'Dumbbell Curl, finisher', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 60, rir: '0–1', start: 35, m: { biceps: 1 },
               cue: 'The last curl of Saturday, done with tired biceps, so it runs lighter than your fresh dumbbell curl and keeps its own record. Chase the pump and take sets close to failure.' },
-  pushdownfin: { n: 'Triceps Pushdown, finisher', eq: 'cable', type: 'dp', range: [10, 15], inc: 5, rest: 60, rir: '0–1', start: 50, m: { triceps: 1 },
+  pushdownfin: { n: 'Triceps Pushdown, finisher', eq: 'cable', type: 'dp', range: [8, 12], inc: 5, rest: 60, rir: '0–1', start: 50, m: { triceps: 1 },
               cue: 'The last exercise of Monday, done after all the pressing, so it runs lighter than Friday\'s pushdown and keeps its own record. Elbows pinned, full lockout, take sets close to failure.' },
-  shrug:    { n: 'Dumbbell Shrug', eq: 'db', type: 'dp', range: [10, 15], inc: 5, rest: 90, rir: '1', start: 80, m: { traps: 1 },
+  shrug:    { n: 'Dumbbell Shrug', eq: 'db', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '1', start: 80, m: { traps: 1 },
               cue: 'Stand tall with the dumbbells at your sides. Shrug straight up toward the ears, pause a second at the top, lower all the way. No rolling the shoulders. Use straps if grip gives out first. Weight is per hand.' },
-  wristcurl: { n: 'Dumbbell Wrist Curl', eq: 'db', type: 'dp', range: [12, 20], inc: 5, rest: 60, rir: '0–1', start: 25, m: { forearms: 1 },
+  wristcurl: { n: 'Dumbbell Wrist Curl', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 60, rir: '0–1', start: 25, m: { forearms: 1 },
               cue: 'Forearm on your thigh or a bench, palm up, wrist just past the edge. Let the dumbbell roll down to your fingertips for a full stretch, then curl the wrist up as far as it goes. Slow and controlled; the burn is the point. Weight is per hand.' },
-  revcurl:  { n: 'Reverse Dumbbell Curl', eq: 'db', type: 'dp', range: [10, 15], inc: 5, rest: 75, rir: '0–1', start: 25, m: { forearms: 1, biceps: 0.5 },
+  revcurl:  { n: 'Reverse Dumbbell Curl', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 75, rir: '0–1', start: 25, m: { forearms: 1, biceps: 0.5 },
               cue: 'Palms facing down, elbows pinned to your sides, curl up without letting the wrists bend back. Trains the top of the forearm and the brachioradialis, the muscle that makes the forearm look thick from the side. Weight is per hand.' },
   hammer:   { n: 'Hammer Curl', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 90, rir: '0–1', m: { biceps: 1, forearms: 0.5 },
               cue: 'Neutral grip for the brachialis and forearm. A 6–12 range keeps every rep strict: once form starts to go, the set is done. Weight is per arm.' },
-  dbcurl:   { n: 'Standing Dumbbell Curl', eq: 'db', type: 'dp', range: [8, 15], inc: 5, rest: 75, rir: '0–1', start: 35, m: { biceps: 1 },
+  dbcurl:   { n: 'Standing Dumbbell Curl', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 75, rir: '0–1', start: 35, m: { biceps: 1 },
               cue: 'Palms up, both arms together or alternating. Keep the elbows by your sides, lower all the way to straight arms, no swinging. Weight is per arm.' },
   preacher: { n: 'Preacher Curl', eq: 'bar', type: 'dp', range: [8, 12], inc: 5, rest: 75, rir: '0–1', start: 60, m: { biceps: 1 },
               cue: 'EZ bar or machine. Control the bottom half of the rep, where the load is hardest.' },
@@ -501,7 +501,7 @@ var EX = {
               cue: 'Seated rather than lying: the hip-flexed position keeps the hamstrings stretched and grew them more in Maeo 2021. Lean your torso forward slightly to deepen the stretch, keep the thigh pad snug, and end the set when your hips start lifting or the range shortens.' },
   calf:     { n: 'Standing Calf Raise', eq: 'machine', type: 'dp', range: [8, 12], inc: 10, rest: 75, rir: '0–1', start: 150, m: { calves: 1 },
               cue: 'Pause for a second in the deep stretch at the bottom of every rep.' },
-  crunch:   { n: 'Machine Ab Crunch', eq: 'machine', type: 'dp', range: [10, 15], inc: 10, rest: 60, rir: '1', start: 70, m: { abs: 1 },
+  crunch:   { n: 'Machine Ab Crunch', eq: 'machine', type: 'dp', range: [6, 12], inc: 10, rest: 60, rir: '1', start: 70, m: { abs: 1 },
               cue: 'Feet on the peg, back on the pad, grip the handles. Curl your ribs down toward your pelvis rather than pulling with the arms, pause briefly at the bottom, and let the weight back slowly to a full stretch. Log the weight shown on the stack.' },
 };
 
@@ -587,7 +587,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '9 Dec 2026, build 53';
+var VERSION = '9 Dec 2026, build 54';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -2045,7 +2045,7 @@ function renderProgram() {
     '<dt>Top sets</dt><dd>Bench and squat open with one heavy set of 3–5. Log 5, or reps plus reps in reserve of 6 or more, and it goes up 5 lb (10 lb if it was very easy). As soon as you enter the top set\'s reps and reps in reserve, the back-off sets are set from the max that set implies: about 82% of it on bench and 75% on squat, rounded to 5 lb. A strong day raises them, a weak day lowers them.</dd>' +
     '<dt>Missed</dt><dd>One rep short on a top set, once, repeats the load. A second miss, or a bigger miss, sets the load from your best recent top set. A heavy single is handled the same way, so testing a max never breaks the plan.</dd>' +
     '<dt>Stalled</dt><dd>On bench and squat, three sessions at one top-set load with no added rep steps back about 5%. On other lifts it takes six sessions at one load since your last deload, with your best recent reps going backwards, before stepping back one equipment notch. Holding a load while reps creep up still builds muscle, so the app is patient. Reps already at the top of the range never count against you, and nothing resets straight after a deload.</dd>' +
-    '<dt>After a jump</dt><dd>On small lifts the next dumbbell can be a big step, so curls use a wide 8–15 range. Landing a little under the range right after a jump keeps the new load and builds reps from there. Hitting the top of the range with 2 or more reps to spare beyond the target moves you up by more than one step.</dd>' +
+    '<dt>After a jump</dt><dd>On small lifts the next dumbbell can be a big step, so those lifts use 6–12 instead of 8–12. Landing a little under the range right after a jump keeps the new load and builds reps from there. Hitting the top of the range with 2 or more reps to spare beyond the target moves you up by more than one step.</dd>' +
     '<dt>Skipped</dt><dd>An exercise you skip, or a deload session, changes nothing. The next time you do the lift it picks up from your last real session.</dd>' +
     '<dt>Two days</dt><dd>A lift you do on two days, like the cable fly on Monday and Friday, is progressed from the same day\'s history, because it comes at a different point in each session and fatigue differs. If that day has no recent record, the other day\'s is used.</dd>' +
     '<dt>Easy days</dt><dd>Tick Easy day before saving when you keep a session light on purpose. It is logged and counts toward your weekly sets, but the next loads come from your last normal session. A past session can be marked from History with Edit.</dd>' +
@@ -2060,7 +2060,7 @@ function renderProgram() {
     '<h3>Legs get enough to stay strong and no more</h3><p>Around 9–12 hard sets a week for quads and hamstrings, across two short leg days. Size and strength are far cheaper to keep than to build: Bickel 2011 held muscle size on roughly a third of the original volume [4]. That frees recovery for the upper body' + own(', and it suits a hip that is still coming back.', '.') + '</p>' +
     '<h3>Each muscle twice a week</h3><p>Your split already trains everything twice a week, which is what the frequency research supports: once weekly volume is matched, extra frequency adds little, and twice is the simplest way to fit 16 quality sets [5]. Biceps and side delts get a third exposure on the optional Thursday, which is kept free of triceps work so the Friday bench starts fresh. The heavy squat sits on Sunday, after your day off, because that is when you are most recovered for it, and the heavy bench on Monday.</p>' +
     '<h3>The road to a ' + GOAL.target + ' bench</h3><p>Three things move a one-rep max: lifting heavy, lifting the same lift often, and carrying more muscle. Maximal strength responds best to heavy loading [6], and coaches of competitive powerlifters put the useful minimum at 3–6 sets a week of 1–5 reps above 80% of max, per lift [17]. Monday gives you four such sets: the top set at about 88% and three back-offs at about 82%. Training a lift more often has a clear positive effect on strength [3], so the bench appears again on Friday for four sets of 5–7 at about 78%. Strength does not need sets taken to failure [7], so every bench set leaves reps in reserve and the work stays repeatable. Load goes up by what you actually did, not by a fixed calendar, because adjusting to performance beat fixed loading for maximal strength in a meta-analysis of athletes [16]. The chest and triceps volume around it is there because a bigger muscle has a higher ceiling. Bodyweight matters too: your 285 came at about 180 lb, so log your weight and let it drift up slowly.</p>' +
-    '<h3>Heavy top sets for strength, moderate reps for size</h3><p>Growth is similar across a wide span of loads when sets are hard, but maximal strength responds best to heavy loading [6]. So bench and squat open with a top set of 3–5, and everything else lives between 6 and 20 reps.</p>' +
+    '<h3>Heavy top sets for strength, moderate reps for size</h3><p>Growth is similar across a wide span of loads when sets are hard, but maximal strength responds best to heavy loading [6]. So bench and squat open with a top set of 3–5, and nothing in the program goes above 12 reps. Past about 12, extra reps add no growth when sets are hard [6][22], lighter loads build less strength [22], and sets get longer and more uncomfortable for the same result [23]. How many reps you can grind out with a light weight depends more on tolerating the burn than on strength. Most lifts use 8–12. Where the next weight is a big step for the load, more than about 9% (most dumbbells under 50 lb, cable-row stacks, the ab crunch), the range opens at the bottom instead, to 6–12, so a jump still lands inside it.</p>' +
     '<h3>Close to failure, not always to failure</h3><p>Growth improves as sets end nearer to failure, while strength gains do not depend on it [7][8]. Big barbell lifts stop 1–2 reps short, where fatigue is costly. Machines, cables and curls go to 0–1.</p>' +
     '<h3>Rest long enough</h3><p>Resting more than a minute gives a small growth advantage, with little extra beyond about 90 seconds for size [9], and 3 minutes beat 1 minute for strength and size in trained men [10]. Each exercise card shows its rest: 3 minutes on top-set lifts, 2–2.5 on other compounds and 60–90 seconds on isolation work.</p>' +
     '<h3>Train muscles at long lengths</h3><p>Overhead triceps extensions grew the triceps substantially more than pushdowns over 12 weeks [11], and seated leg curls beat lying ones for the hamstrings [12]. The same reasoning picks deep incline pressing and RDLs. The direct evidence is strongest for triceps and hamstrings, and both studies used mostly untrained people. For biceps it is mixed: incline and preacher curls seem to grow different regions of the muscle, so the plan uses several curl types and does not bet on one.</p>' +
@@ -2093,6 +2093,8 @@ function renderProgram() {
     '<li>Ribeiro B, et al. The effect of warm-up in resistance training and strength performance: a systematic review. Motricidade. 2021;17(1):87–94.</li>' +
     '<li>Travis SK, Mujika I, Gentles JA, Stone MH, Bazyler CD. Tapering and peaking maximal strength for powerlifting performance: a review. Sports. 2020;8(9):125.</li>' +
     '<li>Mattocks KT, Buckner SL, Jessee MB, et al. Practicing the test produces strength equivalent to higher volume training. Med Sci Sports Exerc. 2017;49(9):1945–1954.</li>' +
+    '<li>Lopez P, Radaelli R, Taaffe DR, et al. Resistance training load effects on muscle hypertrophy and strength gain: systematic review and network meta-analysis. Med Sci Sports Exerc. 2021;53(6):1206–1216.</li>' +
+    '<li>Fisher JP, Steele J. Heavier and lighter load resistance training to momentary failure produce similar increases in strength with differing degrees of discomfort. Muscle Nerve. 2017;56(4):797–803.</li>' +
     '</ol><p class="small">This is a training plan, not medical advice. ' + own('Let whoever is managing the hip set the limits for squats and RDLs.', 'If you are working around an injury, let whoever manages it set the limits.') + '</p></div>';
   el.innerHTML = html;
 }
