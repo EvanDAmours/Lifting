@@ -466,7 +466,7 @@ var EX = {
   reardb:   { n: 'Rear Delt Dumbbell Fly', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 90, rir: '0–1', start: 20, m: { rear: 1, back: 0.5 },
               cue: 'Tuesday\'s rear-delt exercise, and the stand-in for the reverse pec deck on Saturday. Chest on an incline bench set low, or hinge over. Sweep the dumbbells out wide with soft elbows, lead with the elbows, no swinging.' },
   ohtri:    { n: 'Overhead Cable Triceps Extension', eq: 'cable', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '0–1', start: 50, m: { triceps: 1 },
-              cue: 'Face away from the stack with the rope behind your head. The overhead position trains the long head at a long muscle length, which produced more triceps growth than pushdowns in Maeo 2023.' },
+              cue: 'Face away from the stack with the rope behind your head. The overhead position trains the long head at a long muscle length, which produced more triceps growth than pushdowns in Maeo 2023. If your elbows complain, tap Skip today and add Triceps Pushdown instead.' },
   skull:    { n: 'Barbell Skull Crusher, flat', eq: 'bar', type: 'dp', range: [8, 12], inc: 10, rest: 90, rir: '1', m: { triceps: 1 },
               cue: 'Flat bench, which is easier on the elbows than incline. Lower just behind the head so the triceps are stretched at the bottom. Fixed bars here go up in 10 lb steps, so it is fine to finish with two lighter sets: the app builds on your heavier ones. Weight is the total bar load.' },
   pushdown: { n: 'Triceps Pushdown', eq: 'cable', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '0–1', start: 60, m: { triceps: 1 },
@@ -509,19 +509,19 @@ var EX = {
 
 var ROT = [
   { id: 'chestA', dow: 1, name: 'Chest A', tag: 'Heavy bench, then chest volume, side delts and extra triceps',
-    items: [['bench', 4], ['incdb', 3], ['cablefly', 2], ['latraise', 4], ['ohtri', 3], ['pushdownfin', 2]] },
+    items: [['bench', 4], ['incdb', 3], ['cablefly', 2], ['latraise', 4], ['ohtri', 4]] },
   { id: 'backA', dow: 2, name: 'Back A', tag: 'Pulldowns and heavy rows, traps, rear delts, biceps and forearms',
     items: [['pulldown', 4], ['dbrow', 3], ['shrug', 3], ['reardb', 3], ['hammer', 3], ['inccurl', 3], ['wristcurl', 3]] },
   { id: 'legsB', dow: 3, name: 'Legs: Hamstrings', tag: 'Split squats for quads and glutes, then hamstrings and quads on machines, nothing heavy on the lower back',
-    items: [['bss', 3], ['lyingcurl', 3], ['legext', 3], ['legcurl', 3], ['calf', 3], ['crunch', 3]] },
+    items: [['bss', 3], ['legcurl', 5], ['legext', 3], ['calf', 3], ['crunch', 3]] },
   { id: 'arms', dow: 4, opt: true, name: 'Biceps & Delts', tag: 'Optional. Delts, traps, biceps and forearms, no triceps so Friday\'s bench stays fresh. Or take the rest day',
     items: [['latraise', 4], ['shrug', 3], ['hammer', 3], ['dbcurl', 3], ['revbb', 3]] },
   { id: 'chestB', dow: 5, name: 'Chest B', tag: 'Second bench day for volume, then incline and triceps',
-    items: [['benchvol', 4], ['incbb', 3], ['cablefly', 2], ['latraise', 3], ['skull', 4], ['pushdown', 2]] },
+    items: [['benchvol', 4], ['incbb', 3], ['cablefly', 2], ['latraise', 3], ['skull', 4], ['ohtri', 3]] },
   { id: 'backB', dow: 6, name: 'Back B', tag: 'Cable row to warm up, heavy dumbbell row second, then lats and the big biceps day',
     items: [['cablerow', 3], ['dbrow', 3], ['pulldownb', 3], ['reardelt', 3], ['latraise', 3], ['preacher', 3], ['dbcurlfin', 3]] },
   { id: 'legsA', dow: 0, name: 'Legs: Squat', tag: 'Your main leg session, on the day you are most recovered',
-    items: [['squat', 3], ['legcurl', 3], ['legext', 3], ['calf', 3], ['crunch', 3]] }
+    items: [['squat', 3], ['legcurl', 4], ['legext', 3], ['calf', 3], ['crunch', 3]] }
 ];
 
 /* Numbers from the Notes screenshot of 12 Nov 2026. They seed every starting load. */
@@ -589,7 +589,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '10 Dec 2026, build 56';
+var VERSION = '10 Dec 2026, build 57';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1182,7 +1182,7 @@ var WHY = {
   latraise: { p: 'Side delts, the part of the shoulder that gives width. Pressing barely trains them, so they get their own direct sets, spread over three days to keep each session short.' },
   reardelt: { p: 'Rear delts, which no press trains. They round out the shoulder from the side and the back.' },
   reardb: { p: 'Rear delts, which no press trains. They round out the shoulder from the side and the back.' },
-  ohtri: { p: 'The triceps long head at a long muscle length. Overhead extensions grew the triceps substantially more than pushdowns [11], and the triceps are most of your upper arm.' },
+  ohtri: { p: 'The triceps long head at a long muscle length. Overhead extensions grew all three heads of the triceps more than pushdowns, about 1.4 times as much overall [11], so they replace pushdowns on both pressing days. The triceps are most of your upper arm.' },
   skull: { p: 'Triceps with the long head partly stretched, as a free-weight partner to the cable work.' },
   pushdown: { p: 'Extra triceps sets at little cost to the elbows or shoulders, after the skull crushers.' },
   pushdownfin: { p: 'Extra triceps sets at the end of the pressing day, at little joint cost.' },
@@ -1198,7 +1198,7 @@ var WHY = {
   rdl: { p: 'Hamstrings and glutes at a long stretch.' },
   bss: { p: 'Quads and glutes in one lift, with far less load on the spine than a barbell.' },
   lyingcurl: { p: 'Hamstrings with nothing loading the lower back.' },
-  legcurl: { p: 'Hamstrings in the hip-bent position, which grew them more than lying curls [12].' },
+  legcurl: { p: 'Hamstrings in the hip-bent position, which grew them more than lying curls [12], so it is the only leg curl in the plan, on both leg days.' },
   legext: { p: 'Quads with no load on the hip or spine. It also trains the rectus femoris, the part of the quads that squats barely grow.' },
   calf: { p: 'Calves. Nothing else in the program trains them.' },
   crunch: { p: 'Abs, loaded so they can progress like any other muscle.' }
@@ -2146,9 +2146,9 @@ function renderProgram() {
     '<h3>Heavy top sets for strength, moderate reps for size</h3><p>Growth is similar across a wide span of loads when sets are hard, but maximal strength responds best to heavy loading [6]. So bench and squat open with a top set of 3–5, and nothing in the program goes above 12 reps. Past about 12, extra reps add no growth when sets are hard [6][22], lighter loads build less strength [22], and sets get longer and more uncomfortable for the same result [23]. How many reps you can grind out with a light weight depends more on tolerating the burn than on strength. Most lifts use 8–12. Where the next weight is a big step for the load, more than about 9% (most dumbbells under 50 lb, cable-row stacks, the ab crunch), the range opens at the bottom instead, to 6–12, so a jump still lands inside it.</p>' +
     '<h3>Close to failure, not always to failure</h3><p>Growth improves as sets end nearer to failure, while strength gains do not depend on it [7][8]. Big barbell lifts stop 1–2 reps short, where fatigue is costly. Machines, cables and curls go to 0–1.</p>' +
     '<h3>Rest long enough</h3><p>Resting more than a minute gives a small growth advantage, with little extra beyond about 90 seconds for size [9], and 3 minutes beat 1 minute for strength and size in trained men [10]. Each exercise card shows its rest: 3 minutes on top-set lifts, 2–2.5 on other compounds and 90 seconds on isolation work.</p>' +
-    '<h3>Train muscles at long lengths</h3><p>Overhead triceps extensions grew the triceps substantially more than pushdowns over 12 weeks [11], and seated leg curls beat lying ones for the hamstrings [12]. The same reasoning picks deep incline pressing and RDLs. The direct evidence is strongest for triceps and hamstrings, and both studies used mostly untrained people. For biceps it is mixed: incline and preacher curls seem to grow different regions of the muscle, so the plan uses several curl types and does not bet on one.</p>' +
+    '<h3>Train muscles at long lengths</h3><p>Overhead triceps extensions grew the triceps substantially more than pushdowns over 12 weeks [11], and seated leg curls beat lying ones for the hamstrings [12]. The same reasoning picks deep incline pressing and RDLs. The direct evidence is strongest for triceps and hamstrings, and both studies used mostly untrained people. For biceps it is mixed: incline and preacher curls seem to grow different regions of the muscle, so the plan uses several curl types and does not bet on one. Where a direct comparison exists, the plan follows it: every leg curl is seated, and the triceps get overhead extensions and skull crushers instead of pushdowns. Pushdowns stay available as a stand-in if your elbows object.</p>' +
     '<h3>Warm up with purpose</h3><p>The part of a warm-up with the clearest support is the specific one: a few lighter sets of the lift you are about to do, building toward the working weight. In a systematic review of warm-ups for resistance training, specific sets at loads close to the working weight helped maximal strength and reps, while adding general activity on top gave mixed results [19]. So each session opens with a short general routine to raise body temperature and move the joints you are about to load, then ramp sets printed on the first lift, and a single feeler set before later heavy lifts. Long static stretches right before lifting can slightly reduce performance, so keep holds short and stretch properly after training.</p>' +
-    '<h3>No Romanian deadlifts' + own(' for now', '') + '</h3><p>' + own('Your log showed lower-back tightness on three hinge days in a row, one cut short and one with the RDL skipped, on top of squats, rows and standing shifts that also load the back. The RDL was the most back-heavy exercise that was not essential to your goals', 'The RDL loads the lower back heavily on top of squats and rows, and it is not needed for size or for the bench') + ', so Wednesday uses lying and seated leg curls instead. Leg curls grow the hamstrings well, including a part the RDL barely trains, so hamstring volume is unchanged. That left the glutes with only the squat, so Wednesday now opens with Bulgarian split squats: about twice the glute work, and dumbbells at your sides load the spine far less than a barbell. Full-depth squatting patterns grow the glutes well (Kubo 2019). Both leg extensions stay, because they reach the rectus femoris, the part of the quads squats largely miss (Ema 2013). Quads move to about 12 hard sets a week, still well within what two short leg days recover from. ' + own('If your back stays settled for a month or more, the RDL can come back.', 'If you want hinge strength for a deadlift or a meet, a Romanian deadlift can take the place of the lying leg curl.') + '</p>' +
+    '<h3>No Romanian deadlifts' + own(' for now', '') + '</h3><p>' + own('Your log showed lower-back tightness on three hinge days in a row, one cut short and one with the RDL skipped, on top of squats, rows and standing shifts that also load the back. The RDL was the most back-heavy exercise that was not essential to your goals', 'The RDL loads the lower back heavily on top of squats and rows, and it is not needed for size or for the bench') + ', so Wednesday uses seated leg curls instead. Leg curls grow the hamstrings well, including a part the RDL barely trains, so hamstring volume is unchanged. That left the glutes with only the squat, so Wednesday now opens with Bulgarian split squats: about twice the glute work, and dumbbells at your sides load the spine far less than a barbell. Full-depth squatting patterns grow the glutes well (Kubo 2019). Both leg extensions stay, because they reach the rectus femoris, the part of the quads squats largely miss (Ema 2013). Quads move to about 12 hard sets a week, still well within what two short leg days recover from. ' + own('If your back stays settled for a month or more, the RDL can come back.', 'If you want hinge strength for a deadlift or a meet, a Romanian deadlift can take the place of the lying leg curl.') + '</p>' +
     '<h3>Forearms</h3><p>Rows, curls and grip work train the forearms a little, but direct work is what grows them. Wrist curls train the flexors on the palm side through a full stretch, and reverse curls train the brachioradialis and extensors on top, which is most of what makes a forearm look thick. Both go at the end of a session, after the heavy pulling, so a tired grip costs nothing. How big forearms can get depends a lot on genetics, so judge them over months, not weeks.</p>' +
     '<h3>Testing your max</h3><p>Plan a test day under the goal on the Progress tab and the app builds the run-up. The heavy bench days in the two weeks before it add a practice single at about 90% of your estimate, with a rep in the tank. Bench sessions in the last six days drop to half their sets while the weight stays heavy, the taper strength athletes use (cutting volume by about half for about a week) [20]. On the day, a max-test session replaces the usual one: warm-ups, then an opener at about 91% of your estimate, a second at about 96% and a third at about 100%, the usual powerlifting attempt spread. Take the third only if the second moved well. The heaviest single you make is saved as your top set, and the plan carries on from it. Outside a test run-up, the heavy bench day adds the same practice single every other Monday, in its own 1RM row: practising the lift you want to max built max strength about as well as far more training volume did in Mattocks 2017 [21], and one single costs very little fatigue. Leave the row blank on a day you feel flat.</p>' +
     '<h3>Progress by reps, then load</h3><p>Adding reps at a fixed load and adding load at fixed reps produced similar growth over 8 weeks [13]. Double progression uses both, and it works with 5 lb jumps on small lifts.</p>' +
