@@ -483,6 +483,8 @@ var EX = {
               cue: 'Forearm on your thigh or a bench, palm up, wrist just past the edge. Let the dumbbell roll down to your fingertips for a full stretch, then curl the wrist up as far as it goes. Slow and controlled; the burn is the point. Weight is per hand.' },
   revcurl:  { n: 'Reverse Dumbbell Curl', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 90, rir: '0–1', start: 25, m: { forearms: 1, biceps: 0.5 },
               cue: 'Palms facing down, elbows pinned to your sides, curl up without letting the wrists bend back. Trains the top of the forearm and the brachioradialis, the muscle that makes the forearm look thick from the side. Weight is per hand.' },
+  revbb:    { n: 'Reverse Barbell Curl', eq: 'bar', type: 'dp', range: [6, 12], inc: 5, rest: 90, rir: '0–1', start: 45, m: { forearms: 1, biceps: 0.5 },
+              cue: 'EZ bar or straight bar, palms facing down, hands about shoulder width. Elbows pinned to your sides, curl up without letting the wrists bend back, and lower all the way. If a straight bar bothers your wrists, the EZ bar\'s angled grip is gentler. Log the total weight of the bar.' },
   hammer:   { n: 'Hammer Curl', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 90, rir: '0–1', m: { biceps: 1, forearms: 0.5 },
               cue: 'Neutral grip for the brachialis and forearm. A 6–12 range keeps every rep strict: once form starts to go, the set is done. Weight is per arm.' },
   dbcurl:   { n: 'Standing Dumbbell Curl', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 90, rir: '0–1', start: 35, m: { biceps: 1 },
@@ -513,7 +515,7 @@ var ROT = [
   { id: 'legsB', dow: 3, name: 'Legs: Hamstrings', tag: 'Split squats for quads and glutes, then hamstrings and quads on machines, nothing heavy on the lower back',
     items: [['bss', 3], ['lyingcurl', 3], ['legext', 3], ['legcurl', 3], ['calf', 3], ['crunch', 3]] },
   { id: 'arms', dow: 4, opt: true, name: 'Biceps & Delts', tag: 'Optional. Delts, traps, biceps and forearms, no triceps so Friday\'s bench stays fresh. Or take the rest day',
-    items: [['latraise', 4], ['shrug', 3], ['hammer', 3], ['dbcurl', 3], ['revcurl', 3]] },
+    items: [['latraise', 4], ['shrug', 3], ['hammer', 3], ['dbcurl', 3], ['revbb', 3]] },
   { id: 'chestB', dow: 5, name: 'Chest B', tag: 'Second bench day for volume, then incline and triceps',
     items: [['benchvol', 4], ['incbb', 3], ['cablefly', 2], ['latraise', 3], ['skull', 4], ['pushdown', 2]] },
   { id: 'backB', dow: 6, name: 'Back B', tag: 'Cable row to warm up, heavy dumbbell row second, then lats and the big biceps day',
@@ -587,7 +589,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '9 Dec 2026, build 55';
+var VERSION = '10 Dec 2026, build 56';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1192,6 +1194,7 @@ var WHY = {
   shrug: { p: 'Upper traps, which rows and pulldowns only partly train.' },
   wristcurl: { p: 'Forearm flexors through a full stretch. Grip work trains them a little; direct work is what grows them.' },
   revcurl: { p: 'The top of the forearm and the brachioradialis, which make the forearm look thick from the side.' },
+  revbb: { p: 'The top of the forearm and the brachioradialis, which make the forearm look thick from the side. The barbell and dumbbell versions train the same muscles, so the one that feels natural, which for you is the barbell, is the better pick: it is the one you will load hard and keep doing.' },
   rdl: { p: 'Hamstrings and glutes at a long stretch.' },
   bss: { p: 'Quads and glutes in one lift, with far less load on the spine than a barbell.' },
   lyingcurl: { p: 'Hamstrings with nothing loading the lower back.' },
