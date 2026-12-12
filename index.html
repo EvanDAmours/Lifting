@@ -589,7 +589,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '10 Dec 2026, build 57';
+var VERSION = '12 Dec 2026, build 58';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1009,6 +1009,21 @@ function plan(exId, n, deload, day) {
       if (other && other.date > last.date && status !== 'down' && status !== 'reset' && reps[0] >= lo) {
         var wo = refW(other.sets, lo, hi);
         if (wo > w && repsAt(other, wo)[0] >= lo) { w = wo; status = 'hold'; tg = []; note = 'Matched to the ' + fmtW(wo) + ' lb you handled on ' + DOWF[dateOf(other.date).getDay()] + '. Build reps from there.'; }
+      }
+    }
+  }
+  /* The two bench days talk to each other. Both express the same one-rep max, so a session on the other bench day since this
+     one was last done is read as fresh evidence of it. If it supports a heavier load here than this day's own record does,
+     the load goes up, by one 5 lb step at most. It never lowers the load: a flat day on the other lift is no reason to back off here. */
+  if (!deload && last && (exId === 'bench' || exId === 'benchvol') && day !== 'test' && (status === 'up' || status === 'hold')) {
+    var oth = hist(exId === 'bench' ? 'benchvol' : 'bench').filter(function (e) { return !e.base && e.date > last.date; }).pop();
+    if (oth) {
+      var ob = bestSet(oth.sets), oest = e1rm(ob.w, setReps(ob));
+      var imp = rnd(oest / rmFactor(hi + Number(String(ex.rir).match(/\d/)[0]))), w2 = Math.min(imp, w + 5);   /* the top of this day's range at its fewest planned reps in reserve */
+      if (w2 > w) {
+        w = w2; status = 'up'; tg = ex.type === 'top' ? [lo] : [];
+        note = DOWF[dateOf(oth.date).getDay()] + '\'s ' + fmtW(ob.w) + ' × ' + ob.r + (ob.rir > 0 ? ' with ' + ob.rir + ' in reserve' : '') + ' puts your max at about ' + Math.round(oest) +
+          ' lb, more than this day\'s own record shows. Go to ' + fmtW(w) + ' lb' + (ex.type === 'top' ? ' for the top set.' : ' and start from the low end of the range.');
       }
     }
   }
@@ -2135,6 +2150,7 @@ function renderProgram() {
     '<dt>Stalled</dt><dd>On bench and squat, three sessions at one top-set load with no added rep steps back about 5%. On other lifts it takes six sessions at one load since your last deload, with your best recent reps going backwards, before stepping back one equipment notch. Holding a load while reps creep up still builds muscle, so the app is patient. Reps already at the top of the range never count against you, and nothing resets straight after a deload.</dd>' +
     '<dt>After a jump</dt><dd>On small lifts the next dumbbell can be a big step, so those lifts use 6–12 instead of 8–12. Landing a little under the range right after a jump keeps the new load and builds reps from there. Hitting the top of the range with 2 or more reps to spare beyond the target moves you up by more than one step.</dd>' +
     '<dt>Skipped</dt><dd>An exercise you skip, or a deload session, changes nothing. The next time you do the lift it picks up from your last real session.</dd>' +
+    '<dt>Two bench days</dt><dd>Monday\'s heavy bench and Friday\'s volume bench feed each other. Both show the same one-rep max, so when one day\'s session shows a higher max than the other day\'s own record supports, the other day\'s load goes up by 5 lb more than it otherwise would. A flat day never lowers the other day\'s load: one off session says less about your max than your record on that lift.</dd>' +
     '<dt>Two days</dt><dd>A lift you do on two days, like the cable fly on Monday and Friday, is progressed from the same day\'s history, because it comes at a different point in each session and fatigue differs. If that day has no recent record, the other day\'s is used.</dd>' +
     '<dt>Easy days</dt><dd>Tick Easy day before saving when you keep a session light on purpose. It is logged and counts toward your weekly sets, but the next loads come from your last normal session. A past session can be marked from History with Edit.</dd>' +
     '<dt>Other schemes</dt><dd>Everything you log is kept. If you run a lift on a different scheme, say heavy 5s or high-rep sets, the next load is worked out from what that session and your recent sessions show you can do, counting reps in reserve, and brought back to the planned rep range.</dd>' +
