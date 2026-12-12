@@ -352,6 +352,7 @@ details.how[open] summary::before { content: "−"; }
 .mob-row.is-done .done { background: var(--good); box-shadow: 0 4px 12px rgba(20, 115, 58, 0.25); }
 .top-pills { display: flex; align-items: center; gap: 6px; }
 .clock { font-size: 0.78rem; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: var(--ink); color: var(--bg); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.clock.rest { color: #fff; transition: background-color 1s linear; }
 .su-pair { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
 .su-form .su-help { margin: -4px 0 2px; }
 .set .tag.one { font-size: 0.72rem; }
@@ -398,7 +399,7 @@ details.how[open] summary::before { content: "−"; }
 <header class="top">
   <div class="top-in">
     <div class="brand">Lift Ledger<small>Powerbuilding, upper-body bias</small></div>
-    <span class="top-pills"><span class="clock" id="clock" role="timer" aria-label="Session time" hidden></span><span class="sync" id="syncpill" role="status" hidden></span></span>
+    <span class="top-pills"><span class="clock" id="clock" role="timer" aria-label="Session time" hidden></span><span class="clock rest" id="rest" role="timer" aria-label="Rest time" hidden></span><span class="sync" id="syncpill" role="status" hidden></span></span>
   </div>
 </header>
 
@@ -589,7 +590,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '12 Dec 2026, build 58';
+var VERSION = '12 Dec 2026, build 59';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1104,7 +1105,7 @@ function fixDraft(d, key) {
   var today = todayISO(), date = (typeof d.date === 'string' && ISO.test(d.date)) ? d.date : today;
   return { sid: typeof d.sid === 'string' ? d.sid : '', editId: edit ? d.editId : undefined, name: typeof d.name === 'string' ? d.name : '', date: date,
     started: (typeof d.started === 'string' && ISO.test(d.started)) ? d.started : date, deload: !!d.deload, order: order, n: n, rows: rows, skip: skip,
-    note: typeof d.note === 'string' ? d.note : '', bw: d.bw == null ? '' : String(d.bw), easy: !!d.easy, startedAt: Number(d.startedAt) > 0 ? Number(d.startedAt) : 0, touched: true, gen: 0 };
+    note: typeof d.note === 'string' ? d.note : '', bw: d.bw == null ? '' : String(d.bw), easy: !!d.easy, startedAt: Number(d.startedAt) > 0 ? Number(d.startedAt) : 0, restAt: Number(d.restAt) > 0 ? Number(d.restAt) : 0, restEx: typeof d.restEx === 'string' && IDRE.test(d.restEx) ? d.restEx : '', touched: true, gen: 0 };
 }
 function getDraft(sid) {
   var d = drafts[sid], today = todayISO();
@@ -1427,7 +1428,7 @@ function todayInput(e) {
   var rowEl = t.closest ? t.closest('.set') : null; if (!rowEl || !t.dataset.f) return;
   var exId = rowEl.dataset.ex, rows = d.rows[exId], r = rows && rows[+rowEl.dataset.i]; if (!r) return;
   r[t.dataset.f] = t.value;
-  if (t.dataset.f === 'r' && t.value !== '') startClock(d);
+  if (t.dataset.f === 'r' && t.value !== '') { startClock(d); if (e.type === 'change' && !r.done) startRest(d, exId); }
   if (r.k === 'top' && e.type === 'change' && (t.dataset.f === 'r' || t.dataset.f === 'rir')) boFromTop(d, exId);
   if (t.dataset.f === 'w') {
     r.we = true;
@@ -1467,7 +1468,7 @@ function todayClick(e) {
     if (!r.done && r.r === '' && r.tr) { var box = $('[data-f="r"]', rowEl); if (box) box.focus(); toast('Enter the reps you got, anywhere from ' + r.tr.replace('–', ' to ') + '.'); return; }
     r.done = !r.done;
     if (r.done && r.r === '' && r.t) { r.r = String(r.t); $('[data-f="r"]', rowEl).value = r.r; if (r.k === 'top') boFromTop(d, exId); }
-    if (r.done) startClock(d);
+    if (r.done) { startClock(d); startRest(d, exId); }
     rowEl.classList.toggle('is-done', r.done); b.setAttribute('aria-pressed', r.done ? 'true' : 'false');
     touch(d);
     return;
@@ -2436,12 +2437,29 @@ function applyUpdate() {
 function fmtDur(sec) { var m = Math.round(sec / 60), h = Math.floor(m / 60); return h ? h + ' h ' + (m % 60) + ' min' : m + ' min'; }
 function fmtClock(sec) { sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, x = sec % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(x); }
 function startClock(d) { if (!d || d.editId || d.startedAt) return; d.startedAt = Date.now(); tickClock(); }
+/* Rest timer: restarts each time a set is logged, and runs from red through orange to green, reaching green at the rest the
+   card prescribes for that exercise. Longer is fine; the colour just says the minimum is done. */
+function startRest(d, exId) { if (!d || d.editId) return; d.restAt = Date.now(); d.restEx = exId; tickClock(); }
+function restColor(p) {
+  var h = p < 0.5 ? 4 + 26 * (p / 0.5) : 30 + 105 * ((p - 0.5) / 0.5);   /* red 4°, orange 30° at the halfway mark, green 135° at the target */
+  return 'hsl(' + Math.round(h) + ', 72%, ' + (p >= 1 ? 34 : 40) + '%)';
+}
 function tickClock() {
-  var el = $('#clock'); if (!el) return;
+  var el = $('#clock'), rl = $('#rest'); if (!el) return;
   var d = (drafts.__edit ? null : drafts[curSid]);
   var run = d && d.startedAt && !d.editId && Date.now() - d.startedAt < 6 * 3600 * 1000;
   el.hidden = !run;
   if (run) el.textContent = fmtClock((Date.now() - d.startedAt) / 1000);
+  if (!rl) return;
+  var rs = run && d.restAt ? (Date.now() - d.restAt) / 1000 : -1, ex = d && d.restEx ? exInfo(d.restEx) : null;
+  var showRest = rs >= 0 && rs < 20 * 60;   /* twenty minutes without a logged set means you are not resting any more */
+  rl.hidden = !showRest;
+  if (showRest) {
+    var target = (ex && ex.rest) || 90, p = Math.min(1, rs / target);
+    rl.textContent = (p >= 1 ? '✓ ' : '') + 'Rest ' + fmtClock(rs);
+    rl.style.backgroundColor = restColor(p);
+    rl.setAttribute('aria-label', 'Rest time ' + fmtClock(rs) + ', target ' + fmtClock(target) + (p >= 1 ? ', reached' : ''));
+  }
 }
 setInterval(function () { if (document.visibilityState !== 'hidden') tickClock(); }, 1000);
 function dayCheck() {
