@@ -351,7 +351,7 @@ details.how[open] summary::before { content: "−"; }
 .mob-row .done { border: 0; border-radius: 12px; background: var(--surface-2); }
 .mob-row.is-done .done { background: var(--good); box-shadow: 0 4px 12px rgba(20, 115, 58, 0.25); }
 .top-pills { display: flex; align-items: center; gap: 6px; }
-.clock { font-size: 0.78rem; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: var(--ink); color: var(--bg); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+.clock { font-size: 0.78rem; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: var(--ink); color: var(--bg); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; white-space: nowrap; }
 .clock.rest { color: #fff; transition: background-color 1s linear; }
 .su-pair { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
 .su-form .su-help { margin: -4px 0 2px; }
@@ -590,7 +590,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '12 Dec 2026, build 59';
+var VERSION = '12 Dec 2026, build 60';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -2456,7 +2456,7 @@ function tickClock() {
   rl.hidden = !showRest;
   if (showRest) {
     var target = (ex && ex.rest) || 90, p = Math.min(1, rs / target);
-    rl.textContent = (p >= 1 ? '✓ ' : '') + 'Rest ' + fmtClock(rs);
+    rl.textContent = fmtClock(rs);
     rl.style.backgroundColor = restColor(p);
     rl.setAttribute('aria-label', 'Rest time ' + fmtClock(rs) + ', target ' + fmtClock(target) + (p >= 1 ? ', reached' : ''));
   }
