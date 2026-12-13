@@ -55,3 +55,10 @@ At the top of the `<script>` in `index.html`:
 - Bench and squat use a top set of 3-5. Back-offs are set live from the top set's reps and reps
   in reserve (82% of the implied max on bench, 75% on squat), capped at about 95% of it.
 - Deload-week sessions are logged but never change the progression.
+
+## Tests
+
+`node tests/suite.js` from the repository root runs the checks in a headless browser
+(needs Node and Playwright with Chromium). They cover the program rules (rep ranges, weekly
+and per-session sets), progression, the max test, the timers, backups and every tab. The
+test data is made up.

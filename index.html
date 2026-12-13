@@ -498,7 +498,7 @@ var EX = {
               cue: 'Wednesday\'s hamstring exercise in place of the Romanian deadlift, which kept flaring your lower back. Hips pressed into the pad the whole time, full stretch at the bottom, curl until the pad nearly touches your glutes. No load on the spine.' },
   rdl:      { n: 'Barbell Romanian Deadlift', eq: 'barbell', type: 'dp', range: [8, 12], inc: 10, rest: 150, rir: '2', m: { hams: 1, glutes: 1 },
               cue: 'Push the hips back until the hamstrings are fully stretched, with a flat back. Stay in a range the hip tolerates.' },
-  bss:      { n: 'Bulgarian Split Squat', eq: 'db', type: 'dp', range: [8, 12], inc: 5, rest: 120, rir: '1–2', start: 35, m: { quads: 1, glutes: 1 },
+  bss:      { n: 'Bulgarian Split Squat', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 120, rir: '1–2', start: 35, m: { quads: 1, glutes: 1 },
               cue: 'Rear foot on a bench, front foot far enough forward that the front heel stays down at the bottom. Lower until the back knee nearly touches the floor; a slight forward lean of the torso puts more of the work on the glute. Start each set on your weaker leg and match the reps on the other. Weight is per hand; log the reps per leg. Straps help once grip limits you.' },
   legext:   { n: 'Leg Extension', eq: 'machine', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '0–1', m: { quads: 1 },
               cue: 'Lean the seat back if it adjusts. Quad work that puts no load through the hip.' },
@@ -592,7 +592,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '13 Dec 2026, build 61';
+var VERSION = '13 Dec 2026, build 62';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
