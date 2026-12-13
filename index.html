@@ -441,7 +441,9 @@ var EX = {
   benchvol: { n: 'Bench Press, volume day', eq: 'barbell', type: 'dp', range: [5, 7], inc: 5, rest: 180, rir: '2', start: 205, m: { chest: 1, triceps: 0.5, front: 0.5 },
               cue: 'The second bench day of the week. Same grip and bar path as Monday, four crisp sets of 5–7 with 2 reps left in each. This day is for practice and muscle, so no grinding. Set the safety arms here too. When all four sets reach 7, the load goes up.' },
   squat:    { n: 'High-Bar Back Squat', eq: 'barbell', type: 'top', range: [3, 5], bo: { pct: 0.85, e1: 0.75, range: [5, 7] }, inc: 5, rest: 180, rir: '2', m: { quads: 1, glutes: 0.5 },
-              cue: 'Coming back from the hip injury: keep the depth and tempo pain-free and leave 2 reps in reserve. If the hip complains, repeat the load next time instead of adding. Load only goes up once you log 5 clean reps.' },
+              cue: 'Coming back from the hip injury: keep the depth and tempo pain-free and leave 2 reps in reserve. If the hip complains, repeat the load next time instead of adding. Load only goes up once you log 5 clean reps. If your hip or back says no to squatting today, tap Skip today and add Leg Press instead.' },
+  legpress: { n: 'Leg Press', eq: 'machine', type: 'dp', range: [8, 12], inc: 10, rest: 150, rir: '1–2', start: 270, m: { quads: 1, glutes: 0.5 },
+              cue: 'The stand-in for the squat. Feet about shoulder width in the middle of the platform. Lower until your knees are well bent but stop before your lower back starts to peel off the pad or the hip pinches; that point is your depth. Press through the whole foot without locking the knees hard at the top. Log the plates you load, both sides added together, not the sled.' },
   incbb:    { n: 'Incline Barbell Press', eq: 'barbell', type: 'dp', range: [6, 10], inc: 5, rest: 150, rir: '1–2', m: { chest: 1, triceps: 0.5, front: 0.5 },
               cue: 'Lower under control to the upper chest. When all 3 sets reach 10 reps, the load goes up.' },
   incdb:    { n: 'Incline Dumbbell Press', eq: 'db', type: 'dp', range: [8, 12], inc: 5, rest: 150, rir: '1–2', m: { chest: 1, triceps: 0.5, front: 0.5 },
@@ -590,7 +592,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '12 Dec 2026, build 60';
+var VERSION = '13 Dec 2026, build 61';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1182,6 +1184,7 @@ var WHY = {
     r: '3–5 reps. Maximal strength responds best to heavy loading [6][22]. The top set finds today\'s best; the back-offs at about 92.5% of it repeat the heavy groove without grinding.' },
   benchvol: { p: 'Your second bench of the week. Training a lift more often has a clear positive effect on strength [3], and these sets add chest and triceps volume.',
     r: '5–7 reps at about 78% of your max: still heavy enough to count toward strength [6][17], with more reps per set than Monday for size.' },
+  legpress: { p: 'Quads, and some glutes, with no bar on your back and no balance to manage: the stand-in for the squat on days your hip or back says no. Both lifts grow the quads; where squats have come out ahead in direct comparisons, it was for jumping and for strength on the squat itself [25], neither of which is your goal. Skipping the squat for a day leaves its record untouched, so the next squat picks up where the last one left off.' },
   squat: { p: 'Keeps leg strength and size climbing on little volume, so recovery goes to the upper body [4].',
     s: 'One top set and two back-offs. Heavy sets build the most strength per set [6], so three are enough for a lift that is not your main goal.',
     r: '3–5 reps. Heavy loads build the most strength [6][22].' },
@@ -1884,7 +1887,7 @@ var setupEdit = false, profileKey = '';
 var OWNER_GOAL = { target: 315, was: 285 };
 var GENERIC = {
   cue: {
-    squat: 'Keep depth and tempo the same every rep and leave 2 reps in reserve. If a joint complains, repeat the load next time instead of adding. Load only goes up once you log 5 clean reps.',
+    squat: 'Keep depth and tempo the same every rep and leave 2 reps in reserve. If a joint complains, repeat the load next time instead of adding. Load only goes up once you log 5 clean reps. On a day you would rather not squat, tap Skip today and add Leg Press instead.',
     lyingcurl: 'Wednesday\'s hamstring exercise in place of a Romanian deadlift, so nothing on Wednesday loads the lower back. Hips pressed into the pad the whole time, full stretch at the bottom, curl until the pad nearly touches your glutes.'
   },
   inc: { skull: 5, cablerow: 10 },   /* the owner's gym has 10 lb fixed bars and a 20 lb cable stack */
@@ -2201,6 +2204,7 @@ function renderProgram() {
     '<li>Lopez P, Radaelli R, Taaffe DR, et al. Resistance training load effects on muscle hypertrophy and strength gain: systematic review and network meta-analysis. Med Sci Sports Exerc. 2021;53(6):1206–1216.</li>' +
     '<li>Fisher JP, Steele J. Heavier and lighter load resistance training to momentary failure produce similar increases in strength with differing degrees of discomfort. Muscle Nerve. 2017;56(4):797–803.</li>' +
     '<li>Remmert J, Pelland J, Robinson Z, Hinson S, Zourdos M. Is there too much of a good thing? Meta-regressions of the effect of per-session volume on hypertrophy and strength. SportRxiv preprint. 2025.</li>' +
+    '<li>Wirth K, Hartmann H, Sander A, et al. The impact of back squat and leg-press exercises on maximal strength and speed-strength parameters. J Strength Cond Res. 2016;30(5):1205–1212.</li>' +
     '</ol><p class="small">This is a training plan, not medical advice. ' + own('Let whoever is managing the hip set the limits for squats and RDLs.', 'If you are working around an injury, let whoever manages it set the limits.') + '</p></div>';
   el.innerHTML = html;
 }
