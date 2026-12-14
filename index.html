@@ -592,7 +592,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '13 Dec 2026, build 62';
+var VERSION = '14 Dec 2026, build 63';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1073,7 +1073,7 @@ function buildDraft(sid) {
   var sess = sessById(sid), deload = isDeload(), today = todayISO();
   var d = { sid: sess.id, date: today, started: today, deload: deload, easy: false, order: [], n: {}, rows: {}, skip: {}, note: '', bw: '', touched: false, gen: gen };
   sess.items.forEach(function (it) { var n = taperN(it[0], it[1], today); d.order.push(it[0]); d.n[it[0]] = n; d.rows[it[0]] = rowsFor(it[0], n, deload, sess.id); });
-  if (d.rows.bench && !deload && practiceDay('bench', sess.id, today)) d.rows.bench.push({ k: 'work', w: String(rnd(testEst() * 0.9)), r: '', rir: '', t: 1, done: false, one: true });
+  if (d.rows.bench && !deload && practiceDay('bench', sess.id, today)) d.rows.bench.unshift({ k: 'work', w: String(rnd(testEst() * 0.9)), r: '', rir: '', t: 1, done: false, one: true });
   return d;
 }
 function fixDraft(d, key) {
@@ -1099,6 +1099,10 @@ function fixDraft(d, key) {
       return o;
     });
     if (!list.length) return;
+    for (var oi = 1; oi < list.length; oi++) if (list[oi].one) {   /* the practice single goes before the top set (drafts made before build 63 had it last) */
+      if (!list.slice(0, oi + 1).some(function (x) { return x.done; })) list.unshift(list.splice(oi, 1)[0]);
+      break;
+    }
     rows[id] = list; order.push(id); n[id] = (d.n && Number(d.n[id]) > 0) ? Number(d.n[id]) : list.length;
   });
   if (!order.length) return null;
@@ -1123,7 +1127,8 @@ function startEdit(id) {
   var d = { editId: s.id, sid: s.sid, name: s.name || sessById(s.sid).name, date: s.date, started: todayISO(), deload: !!s.deload, easy: !!s.easy, order: [], n: {}, rows: {}, skip: {}, note: s.note || '', bw: '', touched: true, gen: 0 };
   s.entries.forEach(function (e) {
     if (!d.rows[e.ex]) { d.rows[e.ex] = []; d.order.push(e.ex); }
-    e.sets.forEach(function (x) { d.rows[e.ex].push({ k: x.k || 'work', w: String(x.w), r: String(x.r), rir: x.rir == null ? '' : String(Math.min(4, Math.round(x.rir))), t: x.r, done: true }); });
+    var hasTop = e.sets.some(function (x) { return x.k === 'top'; });
+    e.sets.forEach(function (x) { var o = { k: x.k || 'work', w: String(x.w), r: String(x.r), rir: x.rir == null ? '' : String(Math.min(4, Math.round(x.rir))), t: x.r, done: true }; if (hasTop && o.k === 'work' && x.r === 1) o.one = true; d.rows[e.ex].push(o); });
     d.n[e.ex] = d.rows[e.ex].length;
   });
   drafts.__edit = d; saveDrafts(); summary = null;
@@ -1132,14 +1137,15 @@ function startEdit(id) {
 }
 
 /* ───────────── Today ───────────── */
-function tagFor(row, i) {
+function topRow(rows) { for (var i = 0; i < (rows || []).length; i++) if (rows[i].k === 'top') return rows[i]; return null; }
+function tagFor(row, i, rows) {
   if (row.one) return ['1RM', 'top one'];
   if (row.k === 'top') return ['Top', 'top'];
-  if (row.k === 'bo') return ['B' + i, ''];
+  if (row.k === 'bo') { var b = 0; for (var j = 0; j <= i; j++) if (!rows || rows[j].k === 'bo') b++; return ['B' + (rows ? b : i), '']; }
   return [String(i + 1), ''];
 }
-function setRowHTML(exId, i, row) {
-  var t = tagFor(row, i);
+function setRowHTML(exId, i, row, rows) {
+  var t = tagFor(row, i, rows);
   var rirOpts = ['', '0', '1', '2', '3', '4'].map(function (v) { return '<option value="' + v + '"' + (String(row.rir) === v ? ' selected' : '') + '>' + (v === '' ? '–' : v === '4' ? '4+' : v) + '</option>'; }).join('');
   return '<div class="set' + (row.done ? ' is-done' : '') + '" data-ex="' + exId + '" data-i="' + i + '">' +
     '<span class="tag ' + t[1] + '">' + t[0] + '</span>' +
@@ -1162,8 +1168,9 @@ function metaHTML(exId, d, p) {
   var tn = p && !d.editId ? testNote(exId, d.sid, d.date) : ''; if (tn) meta.unshift(tn);
   if (p && d.sid === 'test' && exId === 'bench' && rows[0] && num(rows[0].w) >= 45) {
     var ow = num(rows[0].w); meta.push('Warm-up: bar × 10, ' + rnd(ow * 0.5) + ' × 5, ' + rnd(ow * 0.7) + ' × 3, ' + rnd(ow * 0.85) + ' × 1, then the opener');
-  } else if (p && ex.type === 'top' && !d.deload && rows[0] && rows[0].k === 'top' && num(rows[0].w) >= 45) {
-    var tw = num(rows[0].w); meta.push('Warm-up: bar × 10, ' + rnd(tw * 0.5) + ' × 5, ' + rnd(tw * 0.7) + ' × 3, ' + rnd(tw * 0.85) + ' × 1');
+  } else if (p && ex.type === 'top' && !d.deload && topRow(rows) && num(topRow(rows).w) >= 45) {
+    var one = rows[0] && rows[0].one && num(rows[0].w) >= 45 ? rows[0] : null, tw = num((one || topRow(rows)).w);
+    meta.push('Warm-up: bar × 10, ' + rnd(tw * 0.5) + ' × 5, ' + rnd(tw * 0.7) + ' × 3, ' + rnd(tw * 0.85) + ' × 1' + (one ? ', then the single. Rest 3–5 min before the top set' : ''));
   } else if (p && !d.deload && rows[0] && num(rows[0].w) > 0) {
     var ww = num(rows[0].w), pos = d.order.filter(function (id) { return !d.skip[id]; }).indexOf(exId), bar = ex.eq === 'barbell';
     if (pos === 0) meta.push('Warm-up: ' + (bar && ww > 95 ? 'bar × 10, ' : '') + (ww >= 20 ? rnd(ww * 0.5) + ' × 10, ' + rnd(ww * 0.75) + ' × 5' : rnd(ww * 0.6) + ' × 10'));
@@ -1273,7 +1280,7 @@ function cardHTML(exId, d) {
       (p ? '<span class="chip ' + p.status + '">' + CHIP[p.status] + '</span>' : '') + '</div>' +
     (p ? '<p class="ex-note">' + esc(p.note) + '</p>' : '') +
     '<div class="sets"><div class="set-labels"><span>Set</span><span>lb</span><span></span><span>Reps</span><span>RIR</span><span></span></div>' +
-      rows.map(function (r, i) { return setRowHTML(exId, i, r); }).join('') + '</div>' +
+      rows.map(function (r, i, all) { return setRowHTML(exId, i, r, all); }).join('') + '</div>' +
     metaHTML(exId, d, p) +
     '<div class="ex-actions"><button type="button" class="btn sm" data-act="rmset">− Set</button><button type="button" class="btn sm" data-act="addset">+ Set</button>' +
       '<button type="button" class="btn sm" data-act="skip">' + (edit ? 'Remove exercise' : 'Skip today') + '</button></div>' +
@@ -1400,7 +1407,7 @@ function renderToday() {
    Rows you have already changed, filled in or ticked are left alone. */
 function boFromTop(d, exId) {
   var ex = EX[exId], rows = d.rows[exId]; if (!ex || ex.type !== 'top' || !rows || d.editId || d.deload) return;
-  var top = rows[0]; if (!top || top.k !== 'top') return;
+  var top = topRow(rows); if (!top) return;
   var w = num(top.w), reps = Math.round(num(top.r)); if (!(w > 0)) return;
   var bo, why = '';
   if (reps >= 1) {
@@ -2026,8 +2033,9 @@ function taperN(exId, n, date) {
   var td = testDate(); if (!td || date >= td || daysTo(date, td) > 6) return n;
   return exId === 'bench' || exId === 'benchvol' ? 2 : n;   /* half the bench volume in the last six days */
 }
-/* A practice single at about 90% after the top set: on the two heavy bench days before a planned test, and otherwise every
-   other Monday. Practising the lift you want to max builds max strength (Mattocks 2017) for very little fatigue. */
+/* A practice single at about 90% before the top set: on the two heavy bench days before a planned test, and otherwise every
+   other Monday. Practising the lift you want to max builds max strength (Mattocks 2017) for very little fatigue. It comes first,
+   fresh, as it would on test day: a lift done first in a session performs and gains strength best (Nunes 2021). */
 var SINGLE_ANCHOR = '2027-01-04';   /* the alternate Mondays line up so the first one after the Christmas test is 4 Jan */
 function practiceDay(exId, sid, date) {
   if (exId !== 'bench' || sid !== 'chestA' || !date) return false;
@@ -2043,9 +2051,9 @@ function testNote(exId, sid, date) {
   if (!date || sid === 'test') return '';
   var td = testDate(), dd = td && date < td ? daysTo(date, td) : -1, when = td ? fmtDate(td) : '';
   var single = practiceDay(exId, sid, date) ? rnd(testEst() * 0.9) : 0;
-  if (single && dd >= 3 && dd <= 13) return 'Practice single for your max test on ' + when + ': after the top set, work up to ' + single + ' × 1 with a rep in the tank, in the 1RM row.' + (dd <= 6 ? ' One back-off today so you arrive fresh.' : '');
+  if (single && dd >= 3 && dd <= 13) return 'Practice single for your max test on ' + when + ': before the top set, work up to ' + single + ' × 1 with a rep in the tank, in the 1RM row, then rest 3–5 min.' + (dd <= 6 ? ' One back-off today so you arrive fresh.' : '');
   if ((exId === 'bench' || exId === 'benchvol') && dd >= 0 && dd <= 6) return 'Max test on ' + when + ': half the bench sets this session so you arrive fresh.';
-  if (single) return 'Practice single, every other Monday: after the top set, work up to ' + single + ' × 1 with a rep in the tank, in the 1RM row. It builds the skill of a heavy single for almost no fatigue. Leave it blank to skip it.';
+  if (single) return 'Practice single, every other Monday: before the top set, work up to ' + single + ' × 1 with a rep in the tank, in the 1RM row, then rest 3–5 min. It builds the skill of a heavy single for almost no fatigue. Leave it blank to skip it.';
   return '';
 }
 function testPlanHTML() {
@@ -2175,7 +2183,7 @@ function renderProgram() {
     '<h3>Warm up with purpose</h3><p>The part of a warm-up with the clearest support is the specific one: a few lighter sets of the lift you are about to do, building toward the working weight. In a systematic review of warm-ups for resistance training, specific sets at loads close to the working weight helped maximal strength and reps, while adding general activity on top gave mixed results [19]. So each session opens with a short general routine to raise body temperature and move the joints you are about to load, then ramp sets printed on the first lift, and a single feeler set before later heavy lifts. Long static stretches right before lifting can slightly reduce performance, so keep holds short and stretch properly after training.</p>' +
     '<h3>No Romanian deadlifts' + own(' for now', '') + '</h3><p>' + own('Your log showed lower-back tightness on three hinge days in a row, one cut short and one with the RDL skipped, on top of squats, rows and standing shifts that also load the back. The RDL was the most back-heavy exercise that was not essential to your goals', 'The RDL loads the lower back heavily on top of squats and rows, and it is not needed for size or for the bench') + ', so Wednesday uses seated leg curls instead. Leg curls grow the hamstrings well, including a part the RDL barely trains, so hamstring volume is unchanged. That left the glutes with only the squat, so Wednesday now opens with Bulgarian split squats: about twice the glute work, and dumbbells at your sides load the spine far less than a barbell. Full-depth squatting patterns grow the glutes well (Kubo 2019). Both leg extensions stay, because they reach the rectus femoris, the part of the quads squats largely miss (Ema 2013). Quads move to about 12 hard sets a week, still well within what two short leg days recover from. ' + own('If your back stays settled for a month or more, the RDL can come back.', 'If you want hinge strength for a deadlift or a meet, a Romanian deadlift can take the place of the lying leg curl.') + '</p>' +
     '<h3>Forearms</h3><p>Rows, curls and grip work train the forearms a little, but direct work is what grows them. Wrist curls train the flexors on the palm side through a full stretch, and reverse curls train the brachioradialis and extensors on top, which is most of what makes a forearm look thick. Both go at the end of a session, after the heavy pulling, so a tired grip costs nothing. How big forearms can get depends a lot on genetics, so judge them over months, not weeks.</p>' +
-    '<h3>Testing your max</h3><p>Plan a test day under the goal on the Progress tab and the app builds the run-up. The heavy bench days in the two weeks before it add a practice single at about 90% of your estimate, with a rep in the tank. Bench sessions in the last six days drop to half their sets while the weight stays heavy, the taper strength athletes use (cutting volume by about half for about a week) [20]. On the day, a max-test session replaces the usual one: warm-ups, then an opener at about 91% of your estimate, a second at about 96% and a third at about 100%, the usual powerlifting attempt spread. Take the third only if the second moved well. The heaviest single you make is saved as your top set, and the plan carries on from it. Outside a test run-up, the heavy bench day adds the same practice single every other Monday, in its own 1RM row: practising the lift you want to max built max strength about as well as far more training volume did in Mattocks 2017 [21], and one single costs very little fatigue. Leave the row blank on a day you feel flat.</p>' +
+    '<h3>Testing your max</h3><p>Plan a test day under the goal on the Progress tab and the app builds the run-up. The heavy bench days in the two weeks before it add a practice single at about 90% of your estimate, with a rep in the tank. Bench sessions in the last six days drop to half their sets while the weight stays heavy, the taper strength athletes use (cutting volume by about half for about a week) [20]. On the day, a max-test session replaces the usual one: warm-ups, then an opener at about 91% of your estimate, a second at about 96% and a third at about 100%, the usual powerlifting attempt spread. Take the third only if the second moved well. The heaviest single you make is saved as your top set, and the plan carries on from it. Outside a test run-up, the heavy bench day adds the same practice single every other Monday, in its own 1RM row: practising the lift you want to max built max strength about as well as far more training volume did in Mattocks 2017 [21], and one single costs very little fatigue. The single comes first, straight after the warm-up and before the top set, so you practise it fresh, the way you will lift on test day. A lift done first in a session is the one that performs best and gains the most strength [26], and the single is the skill this goal is tested on. Rest 3–5 minutes after it: one rep with a rep in the tank leaves the top set very little to pay. Leave the row blank on a day you feel flat.</p>' +
     '<h3>Progress by reps, then load</h3><p>Adding reps at a fixed load and adding load at fixed reps produced similar growth over 8 weeks [13]. Double progression uses both, and it works with 5 lb jumps on small lifts.</p>' +
     '<h3>Deloads are optional</h3><p>A scheduled week off in the middle of a 9-week programme did not improve growth and slightly reduced strength gains in Coleman 2024 [14]. So the app offers a deload every five to six weeks and leaves the choice to how you feel. Training six or seven days in a row is fine while each muscle gets its two days of recovery, and Thursday is the day to drop when you feel run down.</p>' +
     '<h3>Outside the gym</h3><p>Protein at about 1.6 g per kg of bodyweight per day captures most of the benefit for muscle gain [15], and 1.6–2.2 g per kg is the range recommended for lifters trying to add size [18]. The same review recommends gaining 0.25–0.5% of bodyweight a week, with experienced lifters at the slow end on a surplus of only 5–10%, because faster gain adds fat, not muscle. The Progress tab turns those into numbers for your current weight and checks your trend against them. Seven or more hours of sleep does the rest.</p>' +
@@ -2205,6 +2213,7 @@ function renderProgram() {
     '<li>Fisher JP, Steele J. Heavier and lighter load resistance training to momentary failure produce similar increases in strength with differing degrees of discomfort. Muscle Nerve. 2017;56(4):797–803.</li>' +
     '<li>Remmert J, Pelland J, Robinson Z, Hinson S, Zourdos M. Is there too much of a good thing? Meta-regressions of the effect of per-session volume on hypertrophy and strength. SportRxiv preprint. 2025.</li>' +
     '<li>Wirth K, Hartmann H, Sander A, et al. The impact of back squat and leg-press exercises on maximal strength and speed-strength parameters. J Strength Cond Res. 2016;30(5):1205–1212.</li>' +
+    '<li>Nunes JP, Grgic J, Cunha PM, et al. What influence does resistance exercise order have on muscular strength gains and muscle hypertrophy? A systematic review and meta-analysis. Eur J Sport Sci. 2021;21(2):149–157.</li>' +
     '</ol><p class="small">This is a training plan, not medical advice. ' + own('Let whoever is managing the hip set the limits for squats and RDLs.', 'If you are working around an injury, let whoever manages it set the limits.') + '</p></div>';
   el.innerHTML = html;
 }
