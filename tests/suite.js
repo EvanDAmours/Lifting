@@ -195,6 +195,17 @@ T('practice singles every other Monday and in the run-up to the test', async () 
   eq([await tn('latraise', 4, '2026-12-21'), await tn('pulldown', 4, '2026-12-22'), await tn('incdb', 3, '2026-12-14')], [4, 4, 3], 'everything else, and anything before the last week, is untouched');
 }));
 
+T('card extras sit in dropdowns: warm-up, details, why, how', async () => withState([sess('2026-11-09', 'chestA', [{ ex: 'bench', sets: top(240, 5, 1, [[225, 5], [225, 5], [225, 5]]) }])], async page => {
+  const sums = await page.$$eval('#v-today [data-card="bench"] .ex-more > details > summary, #v-today [data-card="bench"] .ex-more .ex-meta > details > summary', s => s.map(x => x.textContent));
+  eq(sums.slice(0, 4), ['Warm-up', 'Details', 'Why this', 'How to do it'], 'one row of dropdowns under the sets');
+  ok(await page.isHidden('#v-today [data-card="bench"] [data-k="wu"] p'), 'the warm-up is folded away');
+  await page.click('#v-today [data-card="bench"] [data-k="wu"] summary');
+  ok(/bar × 10/.test(await page.innerText('#v-today [data-card="bench"] [data-k="wu"]')), 'and opens on a tap');
+  await page.fill('#w-bench-0', '250'); await page.dispatchEvent('#w-bench-0', 'change'); await page.waitForTimeout(100);
+  ok(await page.$eval('#v-today [data-card="bench"] [data-k="wu"]', e => e.open), 'it stays open when a weight changes');
+  ok(/125 × 5/.test(await page.innerText('#v-today [data-card="bench"] [data-k="wu"]')), 'and follows the new weight', await page.innerText('#v-today [data-card="bench"] [data-k="wu"]'));
+}));
+
 T('the run-up on the Today tab: final heavy Friday, light Monday, no bench in the last two days', async () => {
   const hist = [sess('2026-12-07', 'chestA', [{ ex: 'bench', sets: top(240, 5, 1, [[225, 5], [225, 5], [225, 5]]) }]),
     sess('2026-12-11', 'chestB', [{ ex: 'benchvol', sets: sets(205, [7, 6, 6, 6], 2) }])];
@@ -202,7 +213,7 @@ T('the run-up on the Today tab: final heavy Friday, light Monday, no bench in th
   const tags = ex => o.page.$$eval(`#v-today [data-card="${ex}"] .set .tag`, t => t.map(x => x.textContent));
   eq(await tags('benchvol'), ['1RM', '1', '2'], 'Friday 7 days out: the single, then half the volume sets');
   const fw = await W(o.page, 'benchvol'); ok(Number(fw[0]) > Number(fw[1]), 'the single is the heaviest lift of the day', fw);
-  const fm = await o.page.innerText('#v-today [data-card="benchvol"] .ex-meta');
+  const fm = await o.page.$eval('#v-today [data-card="benchvol"] .ex-meta', e => e.textContent);
   ok(/Last heavy bench before your max test/.test(fm) && /then the single\. Rest 3–5 min before your working sets/.test(fm), 'Friday explains the final heavy session and ramps to the single', fm);
   eq((await W(o.page, 'incbb')).length, 2, 'incline bench halved');
   eq((await W(o.page, 'latraise')).length, 3, 'lateral raises left alone');
@@ -220,7 +231,7 @@ T('the run-up on the Today tab: final heavy Friday, light Monday, no bench in th
   const lw = (await W(o.page, 'bench')).map(Number);
   ok(lw[0] === lw[1] && lw[0] >= 160 && lw[0] <= 210, 'about two-thirds of the max', lw);
   ok(/light and fast/.test(await o.page.innerText('#v-today [data-card="bench"] .ex-scheme')), 'the card says light');
-  ok(/Last bench session before your max test/.test(await o.page.innerText('#v-today [data-card="bench"] .ex-meta')), 'and why');
+  ok(/Last bench session before your max test/.test(await o.page.$eval('#v-today [data-card="bench"] .ex-meta', e => e.textContent)), 'and why');
   const pre = await planOf(o.page, 'bench', 4, 'chestA');
   await reps(o.page, 'bench', [3, 3]);
   for (const c of ['incdb', 'cablefly', 'latraise', 'ohtri']) await act(o.page, c, 'skip');
@@ -250,7 +261,7 @@ T('the max test day and the practice single on the Today tab', async () => {
   eq(await tags(), ['1RM', 'Top', 'B1', 'B2', 'B3'], 'the practice single comes before the top set, back-offs numbered from 1');
   const bw = await W(o.page, 'bench');
   ok(Number(bw[0]) > Number(bw[1]), 'the single is heavier than the top set', bw);
-  const meta = await o.page.innerText('#v-today [data-card="bench"] .ex-meta');
+  const meta = await o.page.$eval('#v-today [data-card="bench"] .ex-meta', e => e.textContent);
   ok(new RegExp('× 1, then the single\\. Rest 3–5 min before the top set').test(meta), 'the warm-up ramps to the single', meta);
   ok(new RegExp(Math.round(Number(bw[0]) * 0.85 / 5) * 5 + ' × 1').test(meta), 'the ramp is built from the single, not the top set', meta);
   ok(/before the top set, work up to/.test(meta), 'the note says to do the single first', meta);

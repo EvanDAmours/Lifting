@@ -326,7 +326,11 @@ body::before { background: var(--glass); -webkit-backdrop-filter: saturate(1.4) 
 .set .done { height: 46px; border-radius: 12px; border: 0; background: var(--surface-2); }
 .set.is-done .done { background: var(--good); box-shadow: 0 4px 12px rgba(20, 115, 58, 0.25); }
 .set.is-done input, .set.is-done select { background: var(--good-soft); }
-.ex-meta { font-size: 0.8rem; gap: 3px; }
+.ex-meta { display: contents; }
+.ex-more { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: flex-start; }
+.ex-more details.how { flex: 0 0 auto; }
+.ex-more details.how[open] { flex-basis: 100%; order: 1; }
+.ex-more details.how[open] p { margin-top: 4px; }
 .ex-actions .btn.sm { border: 0; background: var(--surface-2); border-radius: 10px; }
 details.how summary { list-style: none; }
 details.how summary::-webkit-details-marker { display: none; }
@@ -601,7 +605,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '14 Dec 2026, build 67';
+var VERSION = '14 Dec 2026, build 68';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1200,7 +1204,17 @@ function metaHTML(exId, d, p) {
     if (pos === 0) meta.push('Warm-up: ' + (bar && ww > 95 ? 'bar × 10, ' : '') + (ww >= 20 ? rnd(ww * 0.5) + ' × 10, ' + rnd(ww * 0.75) + ' × 5' : rnd(ww * 0.6) + ' × 10'));
     else if (bar || exId === 'dbrow') meta.push('Warm-up: one feeler set, ' + rnd(ww * 0.7) + ' × 4');
   }
-  return '<div class="ex-meta">' + meta.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('') + '</div>';
+  var wu = meta.filter(function (m) { return m.indexOf('Warm-up: ') === 0; }), info = meta.filter(function (m) { return m.indexOf('Warm-up: ') !== 0; });
+  return '<div class="ex-meta">' +
+    (wu.length ? '<details class="how" data-k="wu"><summary>Warm-up</summary><p>' + esc(wu[0].slice(9)) + '</p></details>' : '') +
+    (info.length ? '<details class="how" data-k="info"><summary>Details</summary>' + info.map(function (m) { return '<p>' + esc(m) + '</p>'; }).join('') + '</details>' : '') + '</div>';
+}
+/* Swaps in a fresh copy of a card's warm-up and details, keeping open whichever dropdowns were open. */
+function refreshMeta(card, html) {
+  var m = card && $('.ex-meta', card); if (!m) return;
+  var open = {}; Array.prototype.forEach.call(m.querySelectorAll('details[open]'), function (x) { open[x.dataset.k] = 1; });
+  m.outerHTML = html;
+  var n = $('.ex-meta', card); if (n) Array.prototype.forEach.call(n.querySelectorAll('details'), function (x) { if (open[x.dataset.k]) x.open = true; });
 }
 function pastHTML(exId) {
   var h = hist(exId).slice(-6).reverse(); if (!h.length) return '';
@@ -1306,12 +1320,12 @@ function cardHTML(exId, d) {
     (p ? '<p class="ex-note">' + esc(p.note) + '</p>' : '') +
     '<div class="sets"><div class="set-labels"><span>Set</span><span>lb</span><span></span><span>Reps</span><span>RIR</span><span></span></div>' +
       rows.map(function (r, i, all) { return setRowHTML(exId, i, r, all); }).join('') + '</div>' +
-    metaHTML(exId, d, p) +
     '<div class="ex-actions"><button type="button" class="btn sm" data-act="rmset">− Set</button><button type="button" class="btn sm" data-act="addset">+ Set</button>' +
       '<button type="button" class="btn sm" data-act="skip">' + (edit ? 'Remove exercise' : 'Skip today') + '</button></div>' +
+    '<div class="ex-more">' + metaHTML(exId, d, p) +
     (p && !d.deload ? whyHTML(exId, n, d.sid, p.w) : '') +
     (ex.cue ? '<details class="how"><summary>How to do it</summary><p>' + esc(ex.cue) + '</p></details>' : '') +
-    (p ? pastHTML(exId) : '') +
+    (p ? pastHTML(exId) : '') + '</div>' +
   '</article>';
 }
 function listHTML(d) {
@@ -1442,7 +1456,7 @@ function boFromTop(d, exId) {
   } else bo = rnd(w * ex.bo.pct);
   var changed = false;
   rows.forEach(function (x, i) { if (x.k === 'bo' && !x.we && x.r === '' && !x.done && x.w !== String(bo)) { x.w = String(bo); changed = true; var inp = $('#w-' + exId + '-' + i); if (inp) inp.value = x.w; } });
-  if (changed) { if (why) toast(why); var card = $('[data-card="' + exId + '"]'), m = card && $('.ex-meta', card); if (m) m.outerHTML = metaHTML(exId, d, plan(exId, d.n[exId] || rows.length, d.deload, d.sid)); }
+  if (changed) { if (why) toast(why); var card = $('[data-card="' + exId + '"]'); refreshMeta(card, metaHTML(exId, d, plan(exId, d.n[exId] || rows.length, d.deload, d.sid))); }
 }
 function todayInput(e) {
   var t = e.target; if (!t || !t.id && !(t.dataset && t.dataset.f)) return;
@@ -1470,8 +1484,7 @@ function todayInput(e) {
     if (e.type === 'change') {
       var ex = EX[exId];
       if (r.k === 'top') boFromTop(d, exId);
-      var card = rowEl.closest('[data-card]'), m = card && $('.ex-meta', card);
-      if (m) m.outerHTML = metaHTML(exId, d, (!d.editId && EX[exId]) ? plan(exId, d.n[exId] || rows.length, d.deload, d.sid) : null);
+      refreshMeta(rowEl.closest('[data-card]'), metaHTML(exId, d, (!d.editId && EX[exId]) ? plan(exId, d.n[exId] || rows.length, d.deload, d.sid) : null));
     }
   }
   touch(d);
