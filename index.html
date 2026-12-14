@@ -601,7 +601,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '14 Dec 2026, build 66';
+var VERSION = '14 Dec 2026, build 67';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1842,7 +1842,8 @@ function renderProgress() {
   if (withHist.indexOf(volEx) < 0) volEx = withHist[0];
   var vw = volWeeks(volEx), full = vw.filter(function (b) { return !b.now; }), fi = -1, vh = '';
   full.forEach(function (b, i) { if (b.v > 0) fi = i; });   /* the latest full week with this lift in it */
-  var lastF = fi >= 0 ? full[fi] : null, back = fi >= 4 ? full[fi - 4] : null;
+  var lastF = fi >= 0 ? full[fi] : null, back = fi >= 4 ? full[fi - 4] : null, s0 = sorted()[0], firstWk = back && s0 && back.wk === weekOf(s0.date);
+  if (firstWk) back = null;   /* the week you started logging is usually only part of a week */
   if (lastF && lastF.v > 0) {
     vh = '<div class="vol-head"><b>' + fmtN(lastF.v) + ' lb</b><span class="small muted">' + (fi === full.length - 1 ? 'last full week' : 'week of ' + esc(fmtDate(lastF.wk))) + (lastF.dl ? ', a deload' : '') + '</span>';
     if (back && back.v > 0 && !back.dl && !lastF.dl) { var pc = Math.round((lastF.v / back.v - 1) * 100); vh += '<span class="tile-d' + (pc > 0 ? ' up' : '') + '">' + (pc > 0 ? '▲ ' + pc + '%' : pc < 0 ? '▼ ' + (-pc) + '%' : 'Level') + ' vs 4 weeks earlier</span>'; }
@@ -1852,8 +1853,7 @@ function renderProgress() {
   html += '<h2 class="h-sec">Weekly volume</h2><div class="card chart-card"><label class="small muted" for="vol-ex">Exercise</label><select id="vol-ex">' +
     withHist.map(function (id) { return '<option value="' + id + '"' + (id === volEx ? ' selected' : '') + '>' + esc(id === 'bench' ? 'Bench Press, both days' : EX[id].n) + '</option>'; }).join('') + '</select>' + vh +
     '<div class="chart" id="chart-vol"></div>' + (lg ? '<div class="legend">' + lg + '</div>' : '') +
-    '<p class="small muted">Total pounds lifted each week, Monday to Sunday: weight × reps over every set you logged, as you log it (per dumbbell for dumbbell lifts). It climbs as your loads and reps go up, so it shows progressive overload. For muscle growth, the count of hard sets is the measure the research uses, shown under Hard sets below.</p>' +
-    '<details class="how"><summary>Show as table</summary><div class="scroll-x"><table class="data"><thead><tr><th>Week of</th><th>Sets</th><th>Reps</th><th>Volume</th></tr></thead><tbody>' +
+    '<details class="how"><summary>Details</summary><p>Total pounds lifted each week, Monday to Sunday: weight × reps over every set you logged, as you log it (per dumbbell for dumbbell lifts). It climbs as your loads and reps go up, so it shows progressive overload. For muscle growth, the count of hard sets is the measure the research uses, shown under Hard sets below.' + (firstWk ? ' The comparison skips your first week of logging, which is usually a partial week.' : '') + '</p><div class="scroll-x"><table class="data"><thead><tr><th>Week of</th><th>Sets</th><th>Reps</th><th>Volume</th></tr></thead><tbody>' +
     vw.slice().reverse().map(function (b) { return '<tr><td>' + esc(fmtDate(b.wk)) + (b.now ? ' (so far)' : b.dl ? ' (deload)' : '') + '</td><td>' + b.sets + '</td><td>' + b.reps + '</td><td>' + (b.v ? fmtN(b.v) + ' lb' : '–') + '</td></tr>'; }).join('') + '</tbody></table></div></details></div>';
 
   var v7 = volumeLast7(), vp = volumePlanned(false);
@@ -1864,7 +1864,7 @@ function renderProgress() {
       '<div class="vol-bar" style="width:' + Math.min(100, a / VOL_MAX * 100) + '%"></div><div class="vol-tick" style="left:calc(' + Math.min(100, p / VOL_MAX * 100) + '% - 1px)"></div></div>' +
       '<span class="vol-val"><b>' + (Math.round(a * 10) / 10) + '</b> ' + state + '</span></div>';
   }).join('') + '</div><div class="legend"><span><i class="lg-bar"></i>Your last 7 days</span><span><i class="lg-zone"></i>Target zone</span><span><i class="lg-tick"></i>The plan, 6 days</span></div>' +
-  '<p class="small muted">A set that trains the muscle directly counts as 1, indirectly as 0.5 (a row is half a set for biceps). Upper-body zones are 10–20 sets a week. Leg zones are set lower on purpose.</p></div>';
+  '<details class="how"><summary>Details</summary><p>A set that trains the muscle directly counts as 1, indirectly as 0.5 (a row is half a set for biceps). Upper-body zones are 10–20 sets a week. Leg zones are set lower on purpose.</p></details></div>';
 
   html += bwHTML();
 
