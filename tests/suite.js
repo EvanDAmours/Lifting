@@ -8,7 +8,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const HTML = path.join(__dirname, '..', 'index.html');
 /* The page is served with one extra line that exposes the engine to the tests. The app itself is unchanged. */
 const HOOK = '\nwindow.__t = { plan: plan, EX: EX, ROT: ROT, MUSCLES: MUSCLES, WHY: WHY, volumePlanned: volumePlanned, rmFactor: rmFactor, e1rm: e1rm, stepOf: stepOf,' +
-  ' practiceDay: practiceDay, testDate: testDate, taperN: taperN, restColor: restColor, defaultSid: defaultSid };\n})();';
+  ' practiceDay: practiceDay, runUp: runUp, testDate: testDate, taperN: taperN, restColor: restColor, defaultSid: defaultSid };\n})();';
 function page0() { const src = fs.readFileSync(HTML, 'utf8'), i = src.lastIndexOf('\n})();'); return src.slice(0, i) + HOOK + src.slice(i + 6); }
 const server = http.createServer((q, r) => {
   if (q.url.split('?')[0] === '/' || q.url.startsWith('/index.html')) { r.setHeader('Content-Type', 'text/html'); r.end(page0()); return; }
@@ -181,12 +181,67 @@ T('Monday and Friday bench feed each other, upward only', async () => {
 T('practice singles every other Monday and in the run-up to the test', async () => withState([sess('2026-11-30', 'chestA', [{ ex: 'bench', sets: top(240, 5, 1, [[225, 5]]) }])], async page => {
   const pd = d => ev(page, d => window.__t.practiceDay('bench', 'chestA', d), d);
   eq(await ev(page, () => window.__t.testDate()), '2026-12-25', 'the owner tests on Christmas Day by default');
-  eq([await pd('2026-12-14'), await pd('2026-12-21')], [true, true], 'both heavy days in the two weeks before the test');
+  const ru = d => ev(page, d => window.__t.runUp(d), d);
+  eq(await Promise.all(['2026-12-11', '2026-12-14', '2026-12-18', '2026-12-21', '2026-12-23', '2026-12-24', '2026-12-25'].map(ru)), ['', 'build', 'taper', 'light', 'rest', 'rest', ''], 'run-up phases by days out');
+  eq([await pd('2026-12-14'), await pd('2026-12-21')], [true, false], 'a single 11 days out, none on the light day 4 days out');
+  const pv = d => ev(page, d => window.__t.practiceDay('benchvol', 'chestB', d), d);
+  eq([await pv('2026-12-11'), await pv('2026-12-18')], [false, true], 'the final heavy single lands on Friday, 7 days out');
   eq(await pd('2026-12-28'), false, 'not in the week after the test');
   eq([await pd('2027-01-04'), await pd('2027-01-11'), await pd('2027-01-18')], [true, false, true], 'alternate Mondays from 4 Jan');
-  eq(await ev(page, () => window.__t.practiceDay('benchvol', 'chestB', '2027-01-08')), false, 'never on the Friday volume day');
-  eq([await ev(page, () => window.__t.taperN('bench', 4, '2026-12-21')), await ev(page, () => window.__t.taperN('bench', 4, '2026-12-14')), await ev(page, () => window.__t.taperN('incdb', 3, '2026-12-21'))], [2, 4, 3], 'bench sets halve in the last six days only');
+  eq(await pv('2027-01-08'), false, 'never on the Friday volume day outside a run-up');
+  const tn = (ex, n, d) => ev(page, ([ex, n, d]) => window.__t.taperN(ex, n, d), [ex, n, d]);
+  eq([await tn('bench', 4, '2026-12-14'), await tn('benchvol', 4, '2026-12-18'), await tn('bench', 4, '2026-12-21')], [4, 2, 2], 'bench sets halve for the last week only');
+  eq([await tn('incdb', 3, '2026-12-21'), await tn('ohtri', 4, '2026-12-21'), await tn('cablefly', 2, '2026-12-18'), await tn('skull', 4, '2026-12-18')], [2, 2, 1, 2], 'other pressing and triceps work halves too');
+  eq([await tn('latraise', 4, '2026-12-21'), await tn('pulldown', 4, '2026-12-22'), await tn('incdb', 3, '2026-12-14')], [4, 4, 3], 'everything else, and anything before the last week, is untouched');
 }));
+
+T('the run-up on the Today tab: final heavy Friday, light Monday, no bench in the last two days', async () => {
+  const hist = [sess('2026-12-07', 'chestA', [{ ex: 'bench', sets: top(240, 5, 1, [[225, 5], [225, 5], [225, 5]]) }]),
+    sess('2026-12-11', 'chestB', [{ ex: 'benchvol', sets: sets(205, [7, 6, 6, 6], 2) }])];
+  let o = await open({ time: '2026-12-18T17:00:00Z', state: OWNER(hist) });
+  const tags = ex => o.page.$$eval(`#v-today [data-card="${ex}"] .set .tag`, t => t.map(x => x.textContent));
+  eq(await tags('benchvol'), ['1RM', '1', '2'], 'Friday 7 days out: the single, then half the volume sets');
+  const fw = await W(o.page, 'benchvol'); ok(Number(fw[0]) > Number(fw[1]), 'the single is the heaviest lift of the day', fw);
+  const fm = await o.page.innerText('#v-today [data-card="benchvol"] .ex-meta');
+  ok(/Last heavy bench before your max test/.test(fm) && /then the single\. Rest 3–5 min before your working sets/.test(fm), 'Friday explains the final heavy session and ramps to the single', fm);
+  eq((await W(o.page, 'incbb')).length, 2, 'incline bench halved');
+  eq((await W(o.page, 'latraise')).length, 3, 'lateral raises left alone');
+  const before = await planOf(o.page, 'benchvol', 4, 'chestB');
+  await reps(o.page, 'benchvol', [1, 6, 6]);
+  for (const c of ['incbb', 'cablefly', 'latraise', 'skull', 'ohtri']) await act(o.page, c, 'skip');
+  await o.page.click('[data-act="finish"]'); await o.page.waitForTimeout(100);
+  let st = await store(o.page), fri = st.sessions.find(x => x.date === '2026-12-18').entries[0].sets;
+  eq(fri.map(x => [x.r, !!x.one]), [[1, true], [6, false], [6, false]], 'the single is saved and marked');
+  ok((await planOf(o.page, 'benchvol', 4, 'chestB')).status !== 'down', 'a 1-rep single does not read as a missed volume set');
+  await o.ctx.close();
+  const h2 = st.sessions;
+  o = await open({ time: '2026-12-21T17:00:00Z', state: OWNER(h2) });
+  eq(await tags('bench'), ['1', '2'], 'Monday 4 days out: two light sets, no single, no top set');
+  const lw = (await W(o.page, 'bench')).map(Number);
+  ok(lw[0] === lw[1] && lw[0] >= 160 && lw[0] <= 210, 'about two-thirds of the max', lw);
+  ok(/light and fast/.test(await o.page.innerText('#v-today [data-card="bench"] .ex-scheme')), 'the card says light');
+  ok(/Last bench session before your max test/.test(await o.page.innerText('#v-today [data-card="bench"] .ex-meta')), 'and why');
+  const pre = await planOf(o.page, 'bench', 4, 'chestA');
+  await reps(o.page, 'bench', [3, 3]);
+  for (const c of ['incdb', 'cablefly', 'latraise', 'ohtri']) await act(o.page, c, 'skip');
+  await o.page.click('[data-act="finish"]'); await o.page.waitForTimeout(100);
+  st = await store(o.page);
+  ok(st.sessions.find(x => x.date === '2026-12-21').entries[0].sets.every(x => x.lt), 'light sets are saved and marked');
+  const post = await planOf(o.page, 'bench', 4, 'chestA');
+  eq([post.w, post.status], [pre.w, pre.status], 'the light session does not change the next bench loads');
+  await o.ctx.close();
+  o = await open({ time: '2026-12-14T17:00:00Z', state: OWNER(hist.slice(0, 1)) });
+  await go(o.page, 'program');
+  await o.page.click('[data-act="proj-week"][data-w="1"]').catch(() => {}); await o.page.waitForTimeout(100);
+  await o.page.click('[data-act="proj-day"][data-sid="chestA"]').catch(() => {}); await o.page.waitForTimeout(100);
+  ok(/light, the last bench before the test/.test(await o.page.innerText('#v-program')), 'the schedule shows the light Monday before the test');
+  await o.ctx.close();
+  const sat = OWNER(hist); sat.meta.test = { d: '2026-12-26', t: 1 };
+  o = await open({ time: '2026-12-25T17:00:00Z', state: sat });
+  await pick(o.page, 'chestB');
+  ok(!(await cards(o.page)).includes('benchvol'), 'no bench the day before a Saturday test', await cards(o.page));
+  await o.ctx.close();
+});
 
 T('the max test day and the practice single on the Today tab', async () => {
   const hist = [sess('2026-12-07', 'chestA', [{ ex: 'bench', sets: top(240, 5, 1, [[225, 5], [225, 5], [225, 5]]) }])];
