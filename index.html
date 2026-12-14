@@ -370,7 +370,8 @@ details.how[open] summary::before { content: "−"; }
 .test-plan { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .test-plan h3 { font-size: 0.95rem; font-weight: 700; }
 .test-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
-.test-row .field { height: 42px; min-width: 0; }
+.test-row .field { height: 42px; min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; display: block; }
+.test-row .field::-webkit-date-and-time-value { text-align: left; }
 .proj-up { color: var(--good); font-weight: 600; white-space: nowrap; }
 .sched { display: flex; flex-direction: column; gap: 10px; }
 .wk-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -600,7 +601,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '14 Dec 2026, build 65';
+var VERSION = '14 Dec 2026, build 66';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1794,24 +1795,27 @@ function goalLine() { var g = goalInfo(); return g ? 'Goal ' + GOAL.target + ': 
 function goalHTML() {
   var g = goalInfo(); if (!g) return '';
   var T = GOAL.target, base = Math.min(g.start, g.cur), pos = function (v) { return Math.max(0, Math.min(100, (v - base) / (T - base) * 100)); };
-  var w5 = Math.ceil(T / rmFactor(5) / 5 - 1e-6) * 5, w3 = Math.ceil(T / rmFactor(3) / 5 - 1e-6) * 5, line;
+  var w5 = Math.ceil(T / rmFactor(5) / 5 - 1e-6) * 5, w3 = Math.ceil(T / rmFactor(3) / 5 - 1e-6) * 5, line, more = '';
   if (g.heaviest >= T) line = 'Done. You benched ' + fmtW(g.heaviest) + ' lb on ' + fmtDate(g.heavyDate, true) + '.';
-  else if (g.cur >= T) line = 'Your estimate says ' + T + ' is there. Test it on a Monday with a spotter: warm up, then work up in singles and log the best one as your top set.';
-  else if (g.pace == null) line = 'A projected date appears once you have logged three bench sessions across two weeks.';
-  else if (g.pace < 0.25 || g.left / g.pace > 156) line = 'No clear upward trend over the last 8 weeks yet (' + (g.pace < 0 ? '−' : '+') + Math.abs(g.pace).toFixed(1) + ' lb a week).';
+  else if (g.cur >= T) { line = 'Your estimate says ' + T + ' is there. Test it.'; more = 'Test it on a Monday with a spotter: warm up, then work up in singles and log the best one as your top set.'; }
+  else if (g.pace == null) line = 'A date appears after three bench sessions across two weeks.';
+  else if (g.pace < 0.25 || g.left / g.pace > 156) line = 'No clear upward trend over the last 8 weeks (' + (g.pace < 0 ? '−' : '+') + Math.abs(g.pace).toFixed(1) + ' lb a week).';
   else {
     var d = new Date(); d.setDate(d.getDate() + Math.round(g.left / g.pace * 7));
-    line = 'At your pace over the last 8 weeks (+' + g.pace.toFixed(1) + ' lb a week) you get there around ' + MON[d.getMonth()] + ' ' + d.getFullYear() + '. Progress slows as the bar gets heavier, so read that as the earliest likely date.';
+    line = '+' + g.pace.toFixed(1) + ' lb a week · around ' + MON[d.getMonth()] + ' ' + d.getFullYear() + ' at the earliest';
+    more = 'The date uses your pace over the last 8 weeks. Progress slows as the bar gets heavier, so read it as the earliest likely date.';
   }
   var was = GOAL.was > base + 4 && GOAL.was < T - 4;
   return '<h2 class="h-sec">Goal: ' + T + ' lb bench</h2><div class="card goal">' +
     '<div class="goal-num"><span class="goal-v">' + Math.round(g.cur) + '<small>lb estimated max</small></span><span class="goal-left">' + (g.left > 0 ? Math.round(g.left) + ' lb to go' : 'On target') + '</span></div>' +
     '<div class="goal-track" role="img" aria-label="Estimated max ' + Math.round(g.cur) + ' of ' + T + ' pounds"><div class="goal-fill" style="width:' + pos(g.cur) + '%"></div>' + (was ? '<div class="goal-mark" style="left:' + pos(GOAL.was) + '%"></div>' : '') + '</div>' +
     '<div class="goal-scale"><span>' + Math.round(base) + (base === g.start ? ' start' : '') + '</span>' + (was ? '<span class="goal-was" style="left:' + pos(GOAL.was) + '%">' + GOAL.was + ', your old best</span>' : '') + '<span>' + T + '</span></div>' +
-    '<p class="sub">' + line + '</p>' +
-    (g.heaviest < T ? '<p class="small muted">At ' + fmtW(bwInfo().w) + ' lb, ' + T + ' is ' + (T / bwInfo().w).toFixed(2) + ' times your bodyweight.' + own(' Your ' + GOAL.was + ' came at about 180 lb, which was 1.58 times, so gaining a little weight makes the goal noticeably easier.', ' Carrying a little more muscle makes a bench goal noticeably easier, which is why the plan pairs heavy benching with a lot of upper-body volume.') + '</p>' : '') +
-    (g.cur < T ? '<p class="small muted">What it takes: a top set of ' + w5 + ' × 5 or ' + w3 + ' × 3 puts the estimate at ' + T + '. Monday\'s top set climbs there 5 lb at a time, and Friday\'s volume bench builds the muscle and practice behind it.</p>' : '') +
-    testPlanHTML() + '<p class="small muted">Estimated max is your best bench set of the last four weeks, using the average of the Mayhew and Wathen equations (the most accurate for bench in comparison studies), counting the reps you logged as left in reserve (up to 3)' + (Math.round(g.low) < Math.round(g.cur) ? '. Treat it as a guide: a more cautious formula reads the same set as ' + Math.round(g.low) + ', and reps in reserve are a judgement call. Only a real single settles it.' : '.') + '</p></div>';
+    '<p class="sub">' + esc(line) + '</p>' +
+    testPlanHTML() +
+    '<details class="how"><summary>Details</summary>' + (more ? '<p>' + more + '</p>' : '') +
+    (g.heaviest < T ? '<p>At ' + fmtW(bwInfo().w) + ' lb, ' + T + ' is ' + (T / bwInfo().w).toFixed(2) + ' times your bodyweight.' + own(' Your ' + GOAL.was + ' came at about 180 lb, which was 1.58 times, so gaining a little weight makes the goal noticeably easier.', ' Carrying a little more muscle makes a bench goal noticeably easier, which is why the plan pairs heavy benching with a lot of upper-body volume.') + '</p>' : '') +
+    (g.cur < T ? '<p>What it takes: a top set of ' + w5 + ' × 5 or ' + w3 + ' × 3 puts the estimate at ' + T + '. Monday\'s top set climbs there 5 lb at a time, and Friday\'s volume bench builds the muscle and practice behind it.</p>' : '') +
+    testPlanMore() + '<p>Estimated max is your best bench set of the last four weeks, using the average of the Mayhew and Wathen equations (the most accurate for bench in comparison studies), counting the reps you logged as left in reserve (up to 3)' + (Math.round(g.low) < Math.round(g.cur) ? '. Treat it as a guide: a more cautious formula reads the same set as ' + Math.round(g.low) + ', and reps in reserve are a judgement call. Only a real single settles it.' : '.') + '</p></details></div>';
 }
 
 /* ───────────── Progress ───────────── */
@@ -1824,7 +1828,7 @@ function renderProgress() {
     var cur = currentMax(sr).y, d = Math.round(cur) - Math.round(sr[0].y);
     return '<div class="tile"><div class="tile-k">' + esc(id === 'bench' ? 'Bench Press, both days' : EX[id].n) + '</div><div class="tile-v">' + Math.round(cur) + '<small>lb</small></div>' +
       '<div class="tile-d' + (d > 0 ? ' up' : '') + '">' + (sr.length < 2 ? 'Baseline, ' + esc(sr[0].label) : (d > 0 ? '▲ ' + d + ' lb since ' + esc(sr[0].d) : d < 0 ? '▼ ' + (-d) + ' lb since ' + esc(sr[0].d) : 'Level since ' + esc(sr[0].d))) + '</div></div>';
-  }).join('') + '</div><p class="small muted">Your best set of the last four weeks, from the average of the Mayhew and Wathen equations, counting reps logged in reserve (up to 3). Bench combines Monday and Friday, and matches the goal card. The chart below plots the best set of each session the same way.</p>';
+  }).join('') + '</div><details class="how"><summary>How it is estimated</summary><p>Your best set of the last four weeks, from the average of the Mayhew and Wathen equations, counting reps logged in reserve (up to 3). Bench combines Monday and Friday, and matches the goal card. The chart below plots the best set of each session the same way.</p></details>';
 
   var withHist = Object.keys(EX).filter(function (id) { return hist(id).length; });
   if (withHist.indexOf(chartEx) < 0) chartEx = withHist[0];
@@ -2187,9 +2191,13 @@ function testNote(exId, sid, date) {
 }
 function testPlanHTML() {
   var td = testDate(), today = todayISO();
-  return '<div class="test-plan"><h3>Max test</h3><p class="small muted">' + (td ? 'Planned for ' + fmtDate(td, true) + (daysTo(today, td) === 0 ? ', today' : ', in ' + daysTo(today, td) + (daysTo(today, td) === 1 ? ' day' : ' days')) + '. That day becomes a max-test session with your warm-ups and three attempts, practice singles come on the heavy bench days 5–13 days out, the bench drops to half its sets for the last week, the last bench session 3–4 days out is light, and there is no bench in the final two days.' : 'Pick a day to test your bench. The app plans the attempts, adds practice singles in the two weeks before, and tapers the last few sessions.') + '</p>' +
+  return '<div class="test-plan"><h3>Max test' + (td ? ': ' + fmtDate(td, true) + '<span class="small muted"> · ' + (daysTo(today, td) === 0 ? 'today' : daysTo(today, td) + (daysTo(today, td) === 1 ? ' day' : ' days')) + '</span>' : '') + '</h3>' + (td ? '' : '<p class="small muted">Pick a day to test your bench. The app plans the attempts and the run-up.</p>') +
     '<div class="test-row"><input type="date" id="test-date" class="field" aria-label="Max test date" min="' + today + '" value="' + esc(td) + '"><button type="button" class="btn" data-act="test-save">' + (td ? 'Move' : 'Plan it') + '</button>' +
     (td ? '<button type="button" class="btn" data-act="test-clear">Cancel</button>' : '') + '</div></div>';
+}
+function testPlanMore() {
+  var td = testDate(); if (!td) return '';
+  return '<p>' + (td ? 'Max test day: warm-ups and three attempts. Practice singles come on the heavy bench days 5–13 days out, the bench drops to half its sets for the last week, the last bench session 3–4 days out is light, and there is no bench in the final two days.' : '') + '</p>';
 }
 
 /* ───────────── Coming weeks ─────────────
