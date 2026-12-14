@@ -204,6 +204,14 @@ details.warm summary .muted { margin-left: auto; }
 .chart .area { fill: var(--accent); opacity: 0.1; stroke: none; }
 .chart .pt { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
 .chart .end-t { fill: var(--ink); font-size: 12px; font-weight: 600; font-family: var(--font-body); }
+.chart .bar { fill: var(--accent); }
+.chart .bar.dl { fill-opacity: 0.38; }
+.chart .bar.now { fill: var(--accent); fill-opacity: 0.12; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.chart .hov { fill: var(--surface-2); }
+.lg-dl { width: 12px; height: 12px; background: var(--accent); opacity: 0.38; border-radius: 3px; }
+.lg-now { width: 12px; height: 12px; border: 1.5px dashed var(--accent); border-radius: 3px; box-sizing: border-box; }
+.vol-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 10px 0 2px; }
+.vol-head b { font-family: var(--font-display); font-size: 1.6rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .chart .cross { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
 .chart .hit { fill: transparent; }
 .tip { position: absolute; top: 0; pointer-events: none; background: var(--ink); color: var(--bg); border-radius: 8px; padding: 5px 9px; font-size: 0.78rem; white-space: nowrap; transform: translateX(-50%); }
@@ -592,7 +600,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '14 Dec 2026, build 64';
+var VERSION = '14 Dec 2026, build 65';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -604,7 +612,7 @@ function exInfo(id) { return EX[id] || RETIRED[id] || { n: id, m: {} }; }
 function defMeta() { return { deloadUntil: '', snooze: 0, bw: [], lastBackup: '', updatedAt: 0, resetAt: 0, deleted: {}, mob: [], mobOff: [], profile: null, test: null }; }
 var S = { meta: defMeta(), sessions: [] };
 var drafts = {};
-var curSid = null, summary = null, chartEx = 'bench', storageOK = true, renderedDay = '';
+var curSid = null, summary = null, chartEx = 'bench', volEx = 'bench', storageOK = true, renderedDay = '';
 var gen = 0;   /* goes up whenever saved data changes, so untouched entries pick up new loads */
 
 function lsRead(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -1626,6 +1634,61 @@ function lineChart(host, pts, unit) {
   function leave() { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; }
   svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', leave);
 }
+/* Weekly volume load for one exercise: weight × reps over every logged set, deload weeks included, Monday to Sunday.
+   The bench covers both bench days, like the trend chart. At most the last 12 weeks; a week with nothing logged is an empty slot. */
+function weekOf(iso) { return addDays(iso, -((dateOf(iso).getDay() + 6) % 7)); }
+function volWeeks(exId) {
+  var ids = SERIES_IDS[exId] || [exId], by = {}, cw = weekOf(todayISO());
+  sorted().forEach(function (s) {
+    s.entries.forEach(function (e) {
+      if (ids.indexOf(e.ex) < 0) return;
+      var wk = weekOf(s.date), b = by[wk] || (by[wk] = { v: 0, sets: 0, reps: 0, dl: false });
+      e.sets.forEach(function (x) { b.v += x.w * x.r; b.sets++; b.reps += x.r; });
+      if (s.deload) b.dl = true;
+    });
+  });
+  var keys = Object.keys(by).sort(); if (!keys.length) return [];
+  var start = keys[0], min = addDays(cw, -77), out = []; if (start < min) start = min;
+  for (var w = start; w <= cw; w = addDays(w, 7)) { var b = by[w]; out.push({ wk: w, v: b ? Math.round(b.v) : 0, sets: b ? b.sets : 0, reps: b ? b.reps : 0, dl: !!(b && b.dl), now: w === cw }); }
+  return out;
+}
+function niceAny(raw) { var p = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1)))), f = [1, 2, 2.5, 5, 10]; for (var i = 0; i < f.length; i++) if (f[i] * p >= raw) return f[i] * p; return 10 * p; }
+function fmtK(v) { return v >= 10000 ? Math.round(v / 1000) + 'k' : v >= 1000 ? (Math.round(v / 100) / 10) + 'k' : String(v); }
+function fmtN(v) { return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function barChart(host, bars) {
+  host.innerHTML = '';
+  if (!bars.some(function (b) { return b.v > 0; })) { host.innerHTML = '<p class="sub">Nothing logged yet.</p>'; return; }
+  var W = Math.max(280, Math.round(host.clientWidth || 320)), H = 190, m = { t: 22, r: 8, b: 26, l: 40 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  var hi = Math.max.apply(null, bars.map(function (b) { return b.v; })), step = niceAny(hi / 3); hi = Math.ceil(hi / step) * step;
+  var slot = iw / bars.length, bw = Math.min(28, slot * 0.62), y0 = H - m.b;
+  function sy(v) { return m.t + (hi - v) / hi * ih; }
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Weekly volume bar chart, pounds lifted">';
+  for (var v = 0; v <= hi + 0.001; v += step) s += '<line class="grid" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + sy(v) + '" y2="' + sy(v) + '"/><text class="axis-t" x="' + (m.l - 6) + '" y="' + (sy(v) + 4) + '" text-anchor="end">' + fmtK(v) + '</text>';
+  s += '<rect class="hov" x="0" y="' + m.t + '" width="' + slot.toFixed(1) + '" height="' + ih + '" rx="6" visibility="hidden"/>';
+  bars.forEach(function (b, i) {
+    if (!(b.v > 0)) return;
+    var x = m.l + i * slot + (slot - bw) / 2, y = sy(b.v), r = Math.min(4, bw / 2, y0 - y);   /* rounded top, flat on the baseline */
+    s += '<path class="bar' + (b.now ? ' now' : b.dl ? ' dl' : '') + '" d="M' + x.toFixed(1) + ' ' + y0 + 'V' + (y + r).toFixed(1) + 'Q' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ' + (x + r).toFixed(1) + ' ' + y.toFixed(1) +
+      'H' + (x + bw - r).toFixed(1) + 'Q' + (x + bw).toFixed(1) + ' ' + y.toFixed(1) + ' ' + (x + bw).toFixed(1) + ' ' + (y + r).toFixed(1) + 'V' + y0 + 'Z"/>';
+  });
+  var li = -1; bars.forEach(function (b, i) { if (b.v > 0 && !b.now) li = i; });   /* label the last full week */
+  if (li >= 0) { var lx = m.l + li * slot + slot / 2; s += '<text class="end-t" x="' + Math.max(m.l + 14, Math.min(W - m.r - 14, lx)).toFixed(1) + '" y="' + (sy(bars[li].v) - 7).toFixed(1) + '" text-anchor="middle">' + fmtK(bars[li].v) + '</text>'; }
+  s += '<text class="axis-t" x="' + m.l + '" y="' + (H - 6) + '" text-anchor="start">' + esc(fmtDate(bars[0].wk)) + '</text>';
+  if (bars.length > 1) s += '<text class="axis-t" x="' + (W - m.r) + '" y="' + (H - 6) + '" text-anchor="end">' + (bars[bars.length - 1].now ? 'This week' : esc(fmtDate(bars[bars.length - 1].wk))) + '</text>';
+  s += '<rect class="hit" x="0" y="0" width="' + W + '" height="' + H + '"/></svg><div class="tip" hidden></div>';
+  host.innerHTML = s;
+  var svg = $('svg', host), hov = $('.hov', host), tip = $('.tip', host);
+  function move(ev) {
+    var r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W, i = Math.max(0, Math.min(bars.length - 1, Math.floor((px - m.l) / slot))), b = bars[i];
+    hov.setAttribute('x', (m.l + i * slot).toFixed(1)); hov.setAttribute('visibility', 'visible');
+    tip.hidden = false;
+    tip.innerHTML = '<b>' + (b.v > 0 ? fmtN(b.v) + ' lb' : 'Nothing logged') + '</b> · week of ' + esc(fmtDate(b.wk)) + (b.v > 0 ? ' · ' + b.sets + (b.sets === 1 ? ' set' : ' sets') : '') + (b.dl ? ' · deload' : '') + (b.now ? ' · so far' : '');
+    var half = tip.offsetWidth / 2, left = (m.l + i * slot + slot / 2) / W * r.width;
+    tip.style.left = Math.max(half, Math.min(r.width - half, left)) + 'px';
+  }
+  function leave() { hov.setAttribute('visibility', 'hidden'); tip.hidden = true; }
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerleave', leave);
+}
 /* One estimate everywhere (e1rm above), counting reps logged in reserve up to 3, because reps-in-reserve guesses get less
    accurate further from failure. Sets past 10 reps only count when a session has nothing heavier: every equation loses accuracy there. */
 function setReps(s) { return s.r + Math.min(3, s.rir > 0 ? s.rir : 0); }
@@ -1772,6 +1835,23 @@ function renderProgress() {
     '<details class="how"><summary>Show as table</summary><div class="scroll-x"><table class="data"><thead><tr><th>Date</th><th>Best set</th><th>Est. max</th></tr></thead><tbody>' +
     sr.slice().reverse().map(function (p) { return '<tr><td>' + esc(p.d) + '</td><td>' + esc(p.label) + '</td><td>' + Math.round(p.y) + ' lb</td></tr>'; }).join('') + '</tbody></table></div></details></div>';
 
+  if (withHist.indexOf(volEx) < 0) volEx = withHist[0];
+  var vw = volWeeks(volEx), full = vw.filter(function (b) { return !b.now; }), fi = -1, vh = '';
+  full.forEach(function (b, i) { if (b.v > 0) fi = i; });   /* the latest full week with this lift in it */
+  var lastF = fi >= 0 ? full[fi] : null, back = fi >= 4 ? full[fi - 4] : null;
+  if (lastF && lastF.v > 0) {
+    vh = '<div class="vol-head"><b>' + fmtN(lastF.v) + ' lb</b><span class="small muted">' + (fi === full.length - 1 ? 'last full week' : 'week of ' + esc(fmtDate(lastF.wk))) + (lastF.dl ? ', a deload' : '') + '</span>';
+    if (back && back.v > 0 && !back.dl && !lastF.dl) { var pc = Math.round((lastF.v / back.v - 1) * 100); vh += '<span class="tile-d' + (pc > 0 ? ' up' : '') + '">' + (pc > 0 ? '▲ ' + pc + '%' : pc < 0 ? '▼ ' + (-pc) + '%' : 'Level') + ' vs 4 weeks earlier</span>'; }
+    vh += '</div>';
+  }
+  var lg = (vw.some(function (b) { return b.dl && !b.now && b.v > 0; }) ? '<span><i class="lg-dl"></i>Deload week</span>' : '') + (vw.some(function (b) { return b.now && b.v > 0; }) ? '<span><i class="lg-now"></i>This week so far</span>' : '');
+  html += '<h2 class="h-sec">Weekly volume</h2><div class="card chart-card"><label class="small muted" for="vol-ex">Exercise</label><select id="vol-ex">' +
+    withHist.map(function (id) { return '<option value="' + id + '"' + (id === volEx ? ' selected' : '') + '>' + esc(id === 'bench' ? 'Bench Press, both days' : EX[id].n) + '</option>'; }).join('') + '</select>' + vh +
+    '<div class="chart" id="chart-vol"></div>' + (lg ? '<div class="legend">' + lg + '</div>' : '') +
+    '<p class="small muted">Total pounds lifted each week, Monday to Sunday: weight × reps over every set you logged, as you log it (per dumbbell for dumbbell lifts). It climbs as your loads and reps go up, so it shows progressive overload. For muscle growth, the count of hard sets is the measure the research uses, shown under Hard sets below.</p>' +
+    '<details class="how"><summary>Show as table</summary><div class="scroll-x"><table class="data"><thead><tr><th>Week of</th><th>Sets</th><th>Reps</th><th>Volume</th></tr></thead><tbody>' +
+    vw.slice().reverse().map(function (b) { return '<tr><td>' + esc(fmtDate(b.wk)) + (b.now ? ' (so far)' : b.dl ? ' (deload)' : '') + '</td><td>' + b.sets + '</td><td>' + b.reps + '</td><td>' + (b.v ? fmtN(b.v) + ' lb' : '–') + '</td></tr>'; }).join('') + '</tbody></table></div></details></div>';
+
   var v7 = volumeLast7(), vp = volumePlanned(false);
   html += '<h2 class="h-sec">Hard sets, last 7 days</h2><div class="card"><div class="vol">' + MUSCLES.map(function (mu) {
     var a = v7[mu[0]] || 0, p = vp[mu[0]] || 0, state = a < mu[2] ? 'below' : a > mu[3] ? 'above' : 'in zone';
@@ -1789,6 +1869,7 @@ function renderProgress() {
 }
 function drawCharts() {
   var c = $('#chart-main'); if (c) lineChart(c, seriesFor(chartEx), 'lb');
+  var v = $('#chart-vol'); if (v) barChart(v, volWeeks(volEx));
   var b = $('#chart-bw'); if (b) lineChart(b, bwSeries().map(function (x) { return { x: dateOf(x.d).getTime(), y: x.w, d: fmtDate(x.d) }; }), 'lb');
 }
 var armed = null, armT = null;
@@ -2547,7 +2628,7 @@ function start() {
   $('#v-progress').addEventListener('click', progressClick);
   $('#v-history').addEventListener('click', historyClick);
   $('#v-history').addEventListener('change', function (e) { if (e.target.id === 'hist-ex') { histFilter = e.target.value; renderHistory(); } });
-  $('#v-progress').addEventListener('change', function (e) { if (e.target.id === 'chart-ex') { chartEx = e.target.value; renderProgress(); } });
+  $('#v-progress').addEventListener('change', function (e) { if (e.target.id === 'chart-ex') { chartEx = e.target.value; renderProgress(); } else if (e.target.id === 'vol-ex') { volEx = e.target.value; renderProgress(); } });
   $('#v-program').addEventListener('click', todayClick);
   $('#v-mobility').addEventListener('click', mobilityClick);
   $('#v-data').addEventListener('click', dataClick);

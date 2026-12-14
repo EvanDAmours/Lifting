@@ -394,6 +394,25 @@ T('a new lifter sets up their own program', async () => {
   await ctx.close();
 });
 
+T('weekly volume bars on the Progress tab', async () => withState([
+  sess('2026-11-02', 'chestA', [{ ex: 'bench', sets: top(200, 5, 1, [[180, 5], [180, 5]]) }]),
+  sess('2026-11-06', 'chestB', [{ ex: 'benchvol', sets: sets(180, [7, 7], 2) }]),
+  sess('2026-11-09', 'chestA', [{ ex: 'bench', sets: top(205, 5, 1, [[185, 5], [185, 5]]) }], { deload: true }),
+  sess('2026-11-16', 'chestA', [{ ex: 'bench', sets: top(210, 5, 1, [[190, 5]]) }])], async page => {
+  await go(page, 'progress');
+  ok(await page.$$eval('#chart-vol .bar', b => b.length) === 3, 'one bar per week with sets logged');
+  eq(await page.$$eval('#chart-vol .bar.dl', b => b.length), 1, 'the deload week is marked');
+  eq(await page.$$eval('#chart-vol .bar.now', b => b.length), 1, 'this week is shown as so far');
+  const rows = await page.$$eval('#v-progress table.data', t => { const tb = t.find(x => /Week of/.test(x.textContent)); return [...tb.querySelectorAll('tbody tr')].map(r => [...r.cells].map(c => c.textContent).join('|')); });
+  eq(rows, ['Nov 16 (so far)|2|10|2,000 lb', 'Nov 9 (deload)|3|15|2,875 lb', 'Nov 2|5|29|5,320 lb'], 'weight × reps per week, both bench days together');
+  ok(/2,875 lb\s*last full week, a deload/.test(await page.innerText('.vol-head')), 'headline is the last full week', await page.innerText('.vol-head'));
+  await page.selectOption('#vol-ex', 'benchvol'); await page.waitForTimeout(100);
+  ok(/2,520 lb\s*week of Nov 2/.test(await page.innerText('.vol-head')), 'switching exercise redraws, headline from the latest week with the lift', await page.innerText('.vol-head'));
+  const svg = await page.$('#chart-vol svg'); await svg.scrollIntoViewIfNeeded(); const box = await svg.boundingBox();
+  await page.mouse.move(box.x + 60, box.y + 100); await page.mouse.move(box.x + 62, box.y + 100);
+  const tipT = await page.$eval('#chart-vol .tip', e => e.textContent); ok(/week of/.test(tipT), 'hover shows the week', tipT);
+}));
+
 T('the Program tab shows the volume table, the schedule and the references', async () => withState([], async page => {
   await go(page, 'program');
   const vol = await page.$$eval('#v-program table.data tbody tr', r => Object.fromEntries(r.map(x => [x.children[0].innerText, x.children[1].innerText])));
