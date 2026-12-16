@@ -182,10 +182,11 @@ T('practice singles every other Monday and in the run-up to the test', async () 
   const pd = d => ev(page, d => window.__t.practiceDay('bench', 'chestA', d), d);
   eq(await ev(page, () => window.__t.testDate()), '2026-12-25', 'the owner tests on Christmas Day by default');
   const ru = d => ev(page, d => window.__t.runUp(d), d);
-  eq(await Promise.all(['2026-12-11', '2026-12-14', '2026-12-18', '2026-12-21', '2026-12-23', '2026-12-24', '2026-12-25'].map(ru)), ['', 'build', 'taper', 'light', 'rest', 'rest', ''], 'run-up phases by days out');
+  eq(await Promise.all(['2026-12-11', '2026-12-14', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-21', '2026-12-23', '2026-12-24', '2026-12-25'].map(ru)), ['', 'build', 'build', 'taper', 'taper', 'light', 'rest', 'rest', ''], 'run-up phases by days out');
   eq([await pd('2026-12-14'), await pd('2026-12-21')], [true, false], 'a single 11 days out, none on the light day 4 days out');
   const pv = d => ev(page, d => window.__t.practiceDay('benchvol', 'chestB', d), d);
   eq([await pv('2026-12-11'), await pv('2026-12-18')], [false, true], 'the final heavy single lands on Friday, 7 days out');
+  eq(await pv('2026-12-17'), true, 'or on Thursday, 8 days out, if Chest B moves there');
   eq(await pd('2026-12-28'), false, 'not in the week after the test');
   eq([await pd('2027-01-04'), await pd('2027-01-11'), await pd('2027-01-18')], [true, false, true], 'alternate Mondays from 4 Jan');
   eq(await pv('2027-01-08'), false, 'never on the Friday volume day outside a run-up');
