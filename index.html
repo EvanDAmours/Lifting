@@ -605,7 +605,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '16 Dec 2026, build 70';
+var VERSION = '16 Dec 2026, build 71';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -2144,8 +2144,8 @@ function testPlan() {
 }
 /* Where a date sits in the run-up to a planned max test. The timings follow what elite raw powerlifters report and the taper
    studies behind them (Pritchard 2016, Grgic & Mikulic 2017, Travis 2021 and 2020, reviewed in Winwood 2026):
-     build  9–13 days out: normal training, plus the practice single on the heavy bench day.
-     taper  5–8 days out:  the final heavy session, a practice single with half the bench sets. Final heavy bench sessions
+     build  8–13 days out: normal training, plus the practice single on the heavy bench day.
+     taper  5–7 days out:  the final heavy session, a practice single with half the bench sets. Final heavy bench sessions
                            were reported 6.0 ± 2.0 and 7.3 ± 2.7 days out, and tapers of 7–10 days were the most common.
      light  3–4 days out:  the last bench session, kept light. The last bench session came 3–4 days out (3.0 ± 1.0,
                            4.0 ± 1.8, 3.9 ± 1.8) at about two-thirds of max (65 ± 20% and 67 ± 18%).
@@ -2153,10 +2153,10 @@ function testPlan() {
 function runUp(date) {
   var td = testDate(); if (!td || !date || date >= td) return '';
   var dd = daysTo(date, td);
-  return dd <= 2 ? 'rest' : dd <= 4 ? 'light' : dd <= 8 ? 'taper' : dd <= 13 ? 'build' : '';
+  return dd <= 2 ? 'rest' : dd <= 4 ? 'light' : dd <= 7 ? 'taper' : dd <= 13 ? 'build' : '';
 }
 function pressing(exId) { var m = (EX[exId] || {}).m || {}; return (m.chest || 0) + (m.triceps || 0) + (m.front || 0) > 0; }
-/* In the last eight days the bench drops to half its sets, and so does the other chest, shoulder-press and triceps work: a
+/* In the last seven days the bench drops to half its sets, and so does the other chest, shoulder-press and triceps work: a
    volume cut of about a third to a half while the weight stays heavy gave the best strength results in the taper studies
    (Travis 2020), and most lifters cut accessory work during a taper (Travis 2021). */
 function taperN(exId, n, date) {
@@ -2173,8 +2173,8 @@ function runUpRows(exId, date, rows) {
   if (ph === 'light') { var lw = rnd(testEst() * LIGHT); return [0, 1].map(function () { return { k: 'work', w: lw, t: 3, lt: true }; }); }
   return rows;
 }
-/* A practice single at about 90% before the working sets: on the heavy Monday 9–13 days before a planned test and on the final
-   heavy session 5–8 days out, and otherwise every other Monday. Practising the lift you want to max builds max strength (Mattocks 2017) for very little fatigue. It comes first,
+/* A practice single at about 90% before the working sets: on the heavy Monday 8–13 days before a planned test and on the final
+   heavy session 5–7 days out, and otherwise every other Monday. Practising the lift you want to max builds max strength (Mattocks 2017) for very little fatigue. It comes first,
    fresh, as it would on test day: a lift done first in a session performs and gains strength best (Nunes 2021). */
 var SINGLE_ANCHOR = '2027-01-04';   /* the alternate Mondays line up so the first one after the Christmas test is 4 Jan */
 function practiceDay(exId, sid, date) {
@@ -2182,7 +2182,7 @@ function practiceDay(exId, sid, date) {
   if (!(mon || fri) || !date) return false;
   if (S.meta.deloadUntil && date <= S.meta.deloadUntil && date >= todayISO()) return false;
   var ph = runUp(date);
-  if (ph === 'taper') return true;   /* the final heavy session, on whichever bench day falls 5–8 days out (within one SD of both survey means) */
+  if (ph === 'taper') return true;   /* the final heavy session, on whichever bench day falls 5–7 days out */
   if (ph === 'rest' || ph === 'light') return false;
   if (ph === 'build') return mon;
   if (!mon) return false;
@@ -2210,7 +2210,7 @@ function testPlanHTML() {
 }
 function testPlanMore() {
   var td = testDate(); if (!td) return '';
-  return '<p>' + (td ? 'Max test day: warm-ups and three attempts. Practice singles come on the heavy bench days 5–13 days out, the bench drops to half its sets for the last 8 days, the last bench session 3–4 days out is light, and there is no bench in the final two days.' : '') + '</p>';
+  return '<p>' + (td ? 'Max test day: warm-ups and three attempts. Practice singles come on the heavy bench days 5–13 days out, the bench drops to half its sets for the last week, the last bench session 3–4 days out is light, and there is no bench in the final two days.' : '') + '</p>';
 }
 
 /* ───────────── Coming weeks ─────────────
@@ -2335,7 +2335,7 @@ function renderProgram() {
     '<h3>Warm up with purpose</h3><p>The part of a warm-up with the clearest support is the specific one: a few lighter sets of the lift you are about to do, building toward the working weight. In a systematic review of warm-ups for resistance training, specific sets at loads close to the working weight helped maximal strength and reps, while adding general activity on top gave mixed results [19]. So each session opens with a short general routine to raise body temperature and move the joints you are about to load, then ramp sets printed on the first lift, and a single feeler set before later heavy lifts. Long static stretches right before lifting can slightly reduce performance, so keep holds short and stretch properly after training.</p>' +
     '<h3>No Romanian deadlifts' + own(' for now', '') + '</h3><p>' + own('Your log showed lower-back tightness on three hinge days in a row, one cut short and one with the RDL skipped, on top of squats, rows and standing shifts that also load the back. The RDL was the most back-heavy exercise that was not essential to your goals', 'The RDL loads the lower back heavily on top of squats and rows, and it is not needed for size or for the bench') + ', so Wednesday uses seated leg curls instead. Leg curls grow the hamstrings well, including a part the RDL barely trains, so hamstring volume is unchanged. That left the glutes with only the squat, so Wednesday now opens with Bulgarian split squats: about twice the glute work, and dumbbells at your sides load the spine far less than a barbell. Full-depth squatting patterns grow the glutes well (Kubo 2019). Both leg extensions stay, because they reach the rectus femoris, the part of the quads squats largely miss (Ema 2013). Quads move to about 12 hard sets a week, still well within what two short leg days recover from. ' + own('If your back stays settled for a month or more, the RDL can come back.', 'If you want hinge strength for a deadlift or a meet, a Romanian deadlift can take the place of the lying leg curl.') + '</p>' +
     '<h3>Forearms</h3><p>Rows, curls and grip work train the forearms a little, but direct work is what grows them. Wrist curls train the flexors on the palm side through a full stretch, and reverse curls train the brachioradialis and extensors on top, which is most of what makes a forearm look thick. Both go at the end of a session, after the heavy pulling, so a tired grip costs nothing. How big forearms can get depends a lot on genetics, so judge them over months, not weeks.</p>' +
-    '<h3>Testing your max</h3><p>Plan a test day under the goal on the Progress tab and the app builds the run-up. The timings copy what competitive raw powerlifters report doing before a meet, gathered in a 2026 systematic review [27], and the taper experiments behind them [20]. <b>9–13 days out:</b> normal training, with a practice single at about 90% of your estimate on the heavy bench day. <b>5–8 days out:</b> the final heavy session. A practice single first, then half the usual bench sets. Lifters reported their final heavy bench session 6–7 days out on average (give or take about 2 days), so a bench day 8 days out works too, and cutting volume by about a third to a half for about a week while the weight stays heavy gave the best results in the experiments. The other chest, pressing and triceps work is halved for the same stretch too, since most lifters cut accessory work during a taper. <b>3–4 days out:</b> the last bench session, two fast triples at about two-thirds of your max. That is when and how heavy lifters reported their last bench session (about 65–67% of max, 3–4 days out). It keeps the groove without fatigue and does not change your next loads. <b>The last 2 days:</b> no bench, matching the roughly 3 days lifters stopped benching before a meet. On the day, a max-test session replaces the usual one: warm-ups, then an opener at about 91% of your estimate, a second at about 96% and a third at about 100%, the usual powerlifting attempt spread. Take the third only if the second moved well. The heaviest single you make is saved as your top set, and the plan carries on from it. Outside a test run-up, the heavy bench day adds the same practice single every other Monday, in its own 1RM row: practising the lift you want to max built max strength about as well as far more training volume did in Mattocks 2017 [21], and one single costs very little fatigue. The single comes first, straight after the warm-up and before the top set, so you practise it fresh, the way you will lift on test day. A lift done first in a session is the one that performs best and gains the most strength [26], and the single is the skill this goal is tested on. Rest 3–5 minutes after it: one rep with a rep in the tank leaves the top set very little to pay. Leave the row blank on a day you feel flat.</p>' +
+    '<h3>Testing your max</h3><p>Plan a test day under the goal on the Progress tab and the app builds the run-up. The timings copy what competitive raw powerlifters report doing before a meet, gathered in a 2026 systematic review [27], and the taper experiments behind them [20]. <b>8–13 days out:</b> normal training, with a practice single at about 90% of your estimate on the heavy bench day. <b>5–7 days out:</b> the final heavy session. A practice single first, then half the usual bench sets. Lifters reported their final heavy bench session 6–7 days out on average, and cutting volume by about a third to a half for about a week while the weight stays heavy gave the best results in the experiments. The other chest, pressing and triceps work is halved for the same week too, since most lifters cut accessory work during a taper. <b>3–4 days out:</b> the last bench session, two fast triples at about two-thirds of your max. That is when and how heavy lifters reported their last bench session (about 65–67% of max, 3–4 days out). It keeps the groove without fatigue and does not change your next loads. <b>The last 2 days:</b> no bench, matching the roughly 3 days lifters stopped benching before a meet. On the day, a max-test session replaces the usual one: warm-ups, then an opener at about 91% of your estimate, a second at about 96% and a third at about 100%, the usual powerlifting attempt spread. Take the third only if the second moved well. The heaviest single you make is saved as your top set, and the plan carries on from it. Outside a test run-up, the heavy bench day adds the same practice single every other Monday, in its own 1RM row: practising the lift you want to max built max strength about as well as far more training volume did in Mattocks 2017 [21], and one single costs very little fatigue. The single comes first, straight after the warm-up and before the top set, so you practise it fresh, the way you will lift on test day. A lift done first in a session is the one that performs best and gains the most strength [26], and the single is the skill this goal is tested on. Rest 3–5 minutes after it: one rep with a rep in the tank leaves the top set very little to pay. Leave the row blank on a day you feel flat.</p>' +
     '<h3>Progress by reps, then load</h3><p>Adding reps at a fixed load and adding load at fixed reps produced similar growth over 8 weeks [13]. Double progression uses both, and it works with 5 lb jumps on small lifts.</p>' +
     '<h3>Deloads are optional</h3><p>A scheduled week off in the middle of a 9-week programme did not improve growth and slightly reduced strength gains in Coleman 2024 [14]. So the app offers a deload every five to six weeks and leaves the choice to how you feel. Training six or seven days in a row is fine while each muscle gets its two days of recovery, and Thursday is the day to drop when you feel run down.</p>' +
     '<h3>Outside the gym</h3><p>Protein at about 1.6 g per kg of bodyweight per day captures most of the benefit for muscle gain [15], and 1.6–2.2 g per kg is the range recommended for lifters trying to add size [18]. The same review recommends gaining 0.25–0.5% of bodyweight a week, with experienced lifters at the slow end on a surplus of only 5–10%, because faster gain adds fat, not muscle. The Progress tab turns those into numbers for your current weight and checks your trend against them. Seven or more hours of sleep does the rest.</p>' +
