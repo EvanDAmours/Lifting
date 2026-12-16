@@ -454,7 +454,7 @@ var EX = {
   benchvol: { n: 'Bench Press, volume day', eq: 'barbell', type: 'dp', range: [5, 7], inc: 5, rest: 180, rir: '2', start: 205, m: { chest: 1, triceps: 0.5, front: 0.5 },
               cue: 'The second bench day of the week. Same grip and bar path as Monday, four crisp sets of 5–7 with 2 reps left in each. This day is for practice and muscle, so no grinding. Set the safety arms here too. When all four sets reach 7, the load goes up.' },
   squat:    { n: 'High-Bar Back Squat', eq: 'barbell', type: 'top', range: [3, 5], bo: { pct: 0.85, e1: 0.75, range: [5, 7] }, inc: 5, rest: 180, rir: '2', m: { quads: 1, glutes: 0.5 },
-              cue: 'Coming back from the hip injury: keep the depth and tempo pain-free and leave 2 reps in reserve. If the hip complains, repeat the load next time instead of adding. Load only goes up once you log 5 clean reps. If your hip or back says no to squatting today, tap Skip today and add Leg Press instead.' },
+              cue: 'Keep depth and tempo the same every rep and leave 2 reps in reserve. If a joint complains, repeat the load next time instead of adding. Load only goes up once you log 5 clean reps. If your back says no to squatting today, tap Skip today and add Leg Press instead.' },
   legpress: { n: 'Leg Press', eq: 'machine', type: 'dp', range: [8, 12], inc: 10, rest: 150, rir: '1–2', start: 270, m: { quads: 1, glutes: 0.5 },
               cue: 'The stand-in for the squat. Feet about shoulder width in the middle of the platform. Lower until your knees are well bent but stop before your lower back starts to peel off the pad or the hip pinches; that point is your depth. Press through the whole foot without locking the knees hard at the top. Log the plates you load, both sides added together, not the sled.' },
   incbb:    { n: 'Incline Barbell Press', eq: 'barbell', type: 'dp', range: [6, 10], inc: 5, rest: 150, rir: '1–2', m: { chest: 1, triceps: 0.5, front: 0.5 },
@@ -510,11 +510,11 @@ var EX = {
   lyingcurl: { n: 'Lying Leg Curl', eq: 'machine', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '0–1', start: 110, m: { hams: 1 },
               cue: 'Wednesday\'s hamstring exercise in place of the Romanian deadlift, which kept flaring your lower back. Hips pressed into the pad the whole time, full stretch at the bottom, curl until the pad nearly touches your glutes. No load on the spine.' },
   rdl:      { n: 'Barbell Romanian Deadlift', eq: 'barbell', type: 'dp', range: [8, 12], inc: 10, rest: 150, rir: '2', m: { hams: 1, glutes: 1 },
-              cue: 'Push the hips back until the hamstrings are fully stretched, with a flat back. Stay in a range the hip tolerates.' },
+              cue: 'Push the hips back until the hamstrings are fully stretched, with a flat back.' },
   bss:      { n: 'Bulgarian Split Squat', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 120, rir: '1–2', start: 35, m: { quads: 1, glutes: 1 },
               cue: 'Rear foot on a bench, front foot far enough forward that the front heel stays down at the bottom. Lower until the back knee nearly touches the floor; a slight forward lean of the torso puts more of the work on the glute. Start each set on your weaker leg and match the reps on the other. Weight is per hand; log the reps per leg. Straps help once grip limits you.' },
   legext:   { n: 'Leg Extension', eq: 'machine', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '0–1', m: { quads: 1 },
-              cue: 'Lean the seat back if it adjusts. Quad work that puts no load through the hip.' },
+              cue: 'Lean the seat back if it adjusts. Quad work that puts no load through the spine.' },
   legcurl:  { n: 'Seated Leg Curl', eq: 'machine', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '0–1', start: 110, m: { hams: 1 },
               cue: 'Seated rather than lying: the hip-flexed position keeps the hamstrings stretched and grew them more in Maeo 2021. Lean your torso forward slightly to deepen the stretch, keep the thigh pad snug, and end the set when your hips start lifting or the range shortens.' },
   calf:     { n: 'Standing Calf Raise', eq: 'machine', type: 'dp', range: [8, 12], inc: 10, rest: 90, rir: '0–1', start: 150, m: { calves: 1 },
@@ -605,7 +605,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '14 Dec 2026, build 68';
+var VERSION = '16 Dec 2026, build 69';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1229,7 +1229,7 @@ var WHY = {
     r: '3–5 reps. Maximal strength responds best to heavy loading [6][22]. The top set finds today\'s best; the back-offs at about 92.5% of it repeat the heavy groove without grinding.' },
   benchvol: { p: 'Your second bench of the week. Training a lift more often has a clear positive effect on strength [3], and these sets add chest and triceps volume.',
     r: '5–7 reps at about 78% of your max: still heavy enough to count toward strength [6][17], with more reps per set than Monday for size.' },
-  legpress: { p: 'Quads, and some glutes, with no bar on your back and no balance to manage: the stand-in for the squat on days your hip or back says no. Both lifts grow the quads; where squats have come out ahead in direct comparisons, it was for jumping and for strength on the squat itself [25], neither of which is your goal. Skipping the squat for a day leaves its record untouched, so the next squat picks up where the last one left off.' },
+  legpress: { p: 'Quads, and some glutes, with no bar on your back and no balance to manage: the stand-in for the squat on days your back says no or you would rather not squat. Both lifts grow the quads; where squats have come out ahead in direct comparisons, it was for jumping and for strength on the squat itself [25], neither of which is your goal. Skipping the squat for a day leaves its record untouched, so the next squat picks up where the last one left off.' },
   squat: { p: 'Keeps leg strength and size climbing on little volume, so recovery goes to the upper body [4].',
     s: 'One top set and two back-offs. Heavy sets build the most strength per set [6], so three are enough for a lift that is not your main goal.',
     r: '3–5 reps. Heavy loads build the most strength [6][22].' },
@@ -1263,7 +1263,7 @@ var WHY = {
   bss: { p: 'Quads and glutes in one lift, with far less load on the spine than a barbell.' },
   lyingcurl: { p: 'Hamstrings with nothing loading the lower back.' },
   legcurl: { p: 'Hamstrings in the hip-bent position, which grew them more than lying curls [12], so it is the only leg curl in the plan, on both leg days.' },
-  legext: { p: 'Quads with no load on the hip or spine. It also trains the rectus femoris, the part of the quads that squats barely grow.' },
+  legext: { p: 'Quads with no load on the spine. It also trains the rectus femoris, the part of the quads that squats barely grow.' },
   calf: { p: 'Calves. Nothing else in the program trains them.' },
   crunch: { p: 'Abs, loaded so they can progress like any other muscle.' }
 };
@@ -2325,7 +2325,7 @@ function renderProgram() {
 
   html += '<h2 class="h-sec">Why it is built this way</h2><div class="prose">' +
     '<h3>Volume: 13–20 weekly sets for the upper body</h3><p>Muscle growth rises with weekly sets per muscle, with diminishing returns. Ten or more sets a week beat fewer in the Schoenfeld 2017 meta-analysis [1], 12–20 is the range Baz-Valle 2022 suggests for trained lifters [2], and the Pelland 2026 meta-regression shows growth still climbing with volume, more slowly each step [3]. Chest and back each get about 18 sets a week. Triceps get about 18 every week. Biceps get about 20 from the six main days, most of it on Saturday, and about 27 with the optional Thursday, which is there for when you want more arm growth and have the recovery for it. Side delts get 10 direct sets from lateral raises, because pressing barely trains them, and rear delts get 6 direct sets plus half-credit from every row, about 10.5. The front delts are trained hard by every press, so they need no direct work. No session gives one muscle more than about 11 sets, counting indirect sets as half: past that point, more sets in the same session added no detectable growth in a 2025 meta-regression [24]. The most is 10.5, for triceps on Friday and biceps on Saturday.</p>' +
-    '<h3>Legs get enough to stay strong and no more</h3><p>Around 9–12 hard sets a week for quads and hamstrings, across two short leg days. Size and strength are far cheaper to keep than to build: Bickel 2011 held muscle size on roughly a third of the original volume [4]. That frees recovery for the upper body' + own(', and it suits a hip that is still coming back.', '.') + '</p>' +
+    '<h3>Legs get enough to stay strong and no more</h3><p>Around 9–12 hard sets a week for quads and hamstrings, across two short leg days. Size and strength are far cheaper to keep than to build: Bickel 2011 held muscle size on roughly a third of the original volume [4]. That frees recovery for the upper body.</p>' +
     '<h3>Each muscle twice a week</h3><p>Your split already trains everything twice a week, which is what the frequency research supports: once weekly volume is matched, extra frequency adds little, and twice is the simplest way to fit 16 quality sets [5]. Biceps and side delts get a third exposure on the optional Thursday, which is kept free of triceps work so the Friday bench starts fresh. The heavy squat sits on Sunday, after your day off, because that is when you are most recovered for it, and the heavy bench on Monday.</p>' +
     '<h3>The road to a ' + GOAL.target + ' bench</h3><p>Three things move a one-rep max: lifting heavy, lifting the same lift often, and carrying more muscle. Maximal strength responds best to heavy loading [6], and coaches of competitive powerlifters put the useful minimum at 3–6 sets a week of 1–5 reps above 80% of max, per lift [17]. Monday gives you four such sets: the top set at about 88% and three back-offs at about 82%. Training a lift more often has a clear positive effect on strength [3], so the bench appears again on Friday for four sets of 5–7 at about 78%. Strength does not need sets taken to failure [7], so every bench set leaves reps in reserve and the work stays repeatable. Load goes up by what you actually did, not by a fixed calendar, because adjusting to performance beat fixed loading for maximal strength in a meta-analysis of athletes [16]. The chest and triceps volume around it is there because a bigger muscle has a higher ceiling. Bodyweight matters too: your 285 came at about 180 lb, so log your weight and let it drift up slowly.</p>' +
     '<h3>Heavy top sets for strength, moderate reps for size</h3><p>Growth is similar across a wide span of loads when sets are hard, but maximal strength responds best to heavy loading [6]. So bench and squat open with a top set of 3–5, and nothing in the program goes above 12 reps. Past about 12, extra reps add no growth when sets are hard [6][22], lighter loads build less strength [22], and sets get longer and more uncomfortable for the same result [23]. How many reps you can grind out with a light weight depends more on tolerating the burn than on strength. Most lifts use 8–12. Where the next weight is a big step for the load, more than about 9% (most dumbbells under 50 lb, cable-row stacks, the ab crunch), the range opens at the bottom instead, to 6–12, so a jump still lands inside it.</p>' +
@@ -2367,7 +2367,7 @@ function renderProgram() {
     '<li>Wirth K, Hartmann H, Sander A, et al. The impact of back squat and leg-press exercises on maximal strength and speed-strength parameters. J Strength Cond Res. 2016;30(5):1205–1212.</li>' +
     '<li>Nunes JP, Grgic J, Cunha PM, et al. What influence does resistance exercise order have on muscular strength gains and muscle hypertrophy? A systematic review and meta-analysis. Eur J Sport Sci. 2021;21(2):149–157.</li>' +
     '<li>Winwood PW, Travis SK, Barnes MJ, Keogh JWL, Pritchard HJ. Tapering and peaking in the weight lifting sports: a systematic review of athletes\u2019 self-reported strategies. Sports Med. 2026.</li>' +
-    '</ol><p class="small">This is a training plan, not medical advice. ' + own('Let whoever is managing the hip set the limits for squats and RDLs.', 'If you are working around an injury, let whoever manages it set the limits.') + '</p></div>';
+    '</ol><p class="small">This is a training plan, not medical advice. If you are working around an injury, let whoever manages it set the limits.</p></div>';
   el.innerHTML = html;
 }
 
