@@ -103,6 +103,10 @@ h1, h2, h3, p { margin: 0; }
 .picker { display: flex; flex-wrap: wrap; gap: 6px; }
 .pick { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 6px 12px; font-size: 0.85rem; font-weight: 600; }
 .pick[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pick-date { position: relative; overflow: hidden; }
+.pick-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.011; border: 0; padding: 0; margin: 0; font-size: 16px; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.lock-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.84rem; color: var(--ink-3); }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .pick .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: middle; }
 
 .note-box { border-radius: 12px; padding: 12px 14px; font-size: 0.92rem; display: flex; flex-direction: column; gap: 8px; }
@@ -311,6 +315,8 @@ body::before { background: var(--glass); -webkit-backdrop-filter: saturate(1.4) 
 .picker::-webkit-scrollbar { display: none; }
 .pick { flex: none; scroll-snap-align: start; border: 0; background: var(--surface); box-shadow: var(--shadow); padding: 9px 14px; font-size: 0.84rem; color: var(--ink-2); white-space: nowrap; }
 .pick[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
+.pick-label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); margin-top: 6px; }
+.pick-label + .picker { margin-top: 0; }
 
 /* exercise cards */
 .ex-name { font-size: 1.1rem; letter-spacing: -0.005em; }
@@ -607,7 +613,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '16 Dec 2026, build 72';
+var VERSION = '17 Dec 2026, build 73';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -903,6 +909,20 @@ var DOWF = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'S
 function sidForDow(n) { for (var i = 0; i < ROT.length; i++) if (ROT[i].dow === n) return ROT[i].id; return ROT[0].id; }
 function loggedToday() { var t = todayISO(); return S.sessions.some(function (s) { return s.date === t; }); }
 function defaultSid() { return sidForDate(loggedToday() ? addDays(todayISO(), 1) : todayISO()); }
+/* The session you choose on the Today tab stays chosen, through reloads, syncs and midnight, until you save it or go back to the
+   planned one. A choice you never put a set into is dropped after a day so it cannot linger for weeks. */
+var PICK_KEY = 'liftledger.pick.v1';
+function knownSid(sid) { return sid === 'test' ? testDate() >= todayISO() : ROT.some(function (r) { return r.id === sid; }); }
+function pinned() {
+  var p = parse(lsRead(PICK_KEY) || '');
+  if (!p || typeof p.sid !== 'string' || !knownSid(p.sid) || typeof p.d !== 'string' || !ISO.test(p.d)) return '';
+  var dr = drafts[p.sid];
+  if (p.d < addDays(todayISO(), -1) && !(dr && dr.touched && hasData(dr))) { unpin(); return ''; }
+  return p.sid;
+}
+function pin(sid) { if (sid === defaultSid()) unpin(); else lsWrite(PICK_KEY, JSON.stringify({ sid: sid, d: todayISO() })); }
+function unpin() { try { localStorage.removeItem(PICK_KEY); } catch (e) {} }
+function startSid() { return pinned() || defaultSid(); }
 function sidForDate(iso) { return iso === testDate() ? 'test' : sidForDow(dateOf(iso).getDay()); }
 function addDays(iso, n) { var d = dateOf(iso); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function isDeload() { return !!S.meta.deloadUntil && todayISO() <= S.meta.deloadUntil; }
@@ -1170,7 +1190,7 @@ function getDraft(sid) {
   d = buildDraft(sid); drafts[sid] = d;
   return d;
 }
-function cur() { if (drafts.__edit) return drafts.__edit; if (!curSid) curSid = defaultSid(); return getDraft(curSid); }
+function cur() { if (drafts.__edit) return drafts.__edit; if (!curSid) curSid = startSid(); return getDraft(curSid); }
 function touch(d) { d.touched = true; saveDrafts(); }
 function startEdit(id) {
   var s = null; S.sessions.forEach(function (x) { if (x.id === id) s = x; }); if (!s) return;
@@ -1419,11 +1439,21 @@ function warmHTML(sid) {
     '<p class="small muted">Then do the warm-up sets printed on your first lift. Stretch only what feels tight, for under 30 seconds; save longer stretching for after.</p></details>';
 }
 function relist(d) { var el = $('#today-list'); if (el) el.innerHTML = listHTML(d); }
+/* Today and the six days before it as one-tap chips; anything older through the date chip at the end. Future days cannot be logged. */
+function dayPickerHTML(date, today) {
+  var out = [], inWeek = false;
+  for (var i = 0; i < 7; i++) {
+    var dd = addDays(today, -i), on = dd === date; if (on) inWeek = true;
+    out.push('<button type="button" class="pick" data-act="day" data-d="' + dd + '" aria-pressed="' + on + '">' + (i === 0 ? 'Today' : i === 1 ? 'Yesterday' : DOW[dateOf(dd).getDay()] + ' ' + dateOf(dd).getDate()) + '</button>');
+  }
+  out.push('<label class="pick pick-date" aria-pressed="' + !inWeek + '"><span>' + (inWeek ? 'Earlier…' : esc(fmtDate(date, true))) + '</span><input type="date" id="sess-date" aria-label="Pick an earlier date" max="' + today + '" value="' + esc(date) + '"></label>');
+  return '<div class="picker" role="group" aria-labelledby="day-label">' + out.join('') + '</div>';
+}
 function renderToday() {
   applyProfile();
   if (needsSetup() || setupEdit) { $('#v-today').innerHTML = setupHTML(); suPreview(); return; }
   var el = $('#v-today'), def = defaultSid(), doneToday = loggedToday(), today = todayISO();
-  if (!curSid) curSid = def;
+  if (!curSid) curSid = startSid();
   var d = cur(), edit = !!d.editId, sess = sessById(d.sid), html = '';
   if (edit) {
     html += '<div class="hero"><p class="sub">Editing a saved session</p><h1 class="hero-title">' + esc(d.name || sess.name) + '</h1>' +
@@ -1451,12 +1481,15 @@ function renderToday() {
         return '<span>' + esc(sessById(k).name) + ', started ' + fmtDate(drafts[k].started, true) + '</span><div class="row-btns"><button type="button" class="btn" data-act="open-draft" data-sid="' + k + '">Open</button><button type="button" class="btn danger" data-act="discard-draft" data-sid="' + k + '">Discard</button></div>';
       }).join('') + '</div>';
     }
-    html += '<div class="hero"><p class="sub">' + (curSid === def ? (doneToday ? 'Today is logged · up next, ' + DOWF[sess.dow] : 'Today · ' + DOWF[sess.dow]) : 'Chosen session · usually ' + DOWF[sess.dow]) + (d.deload ? ' · deload' : '') + '</p>' +
+    var locked = curSid !== def && pinned() === curSid;
+    html += '<div class="hero"><p class="sub">' + (curSid === def ? (doneToday ? 'Today is logged · up next, ' + DOWF[sess.dow] : 'Today · ' + DOWF[sess.dow]) : (locked ? 'Your pick' : 'Chosen session') + ' · usually ' + DOWF[sess.dow]) + (d.deload ? ' · deload' : '') + '</p>' +
       '<h1 class="hero-title">' + esc(sess.name) + '</h1><p class="sub">' + esc(sess.tag) + '</p>' +
-      '<div class="hero-row"><label class="small muted" for="sess-date">Date</label><input type="date" id="sess-date" max="' + today + '" value="' + esc(d.date) + '"></div>' +
-      '<div class="picker" role="group" aria-label="Choose a session">' + (def === 'test' || curSid === 'test' ? [testSess()] : []).concat(ROT).map(function (r) {
+      '<p class="pick-label" id="day-label">Day you are logging</p>' + dayPickerHTML(d.date, today) +
+      '<p class="pick-label" id="sess-label">Session</p>' +
+      '<div class="picker" role="group" aria-labelledby="sess-label">' + (def === 'test' || curSid === 'test' ? [testSess()] : []).concat(ROT).map(function (r) {
         return '<button type="button" class="pick" data-act="pick" data-sid="' + r.id + '" aria-pressed="' + (r.id === curSid ? 'true' : 'false') + '">' + (r.id === def ? '<span class="dot"></span>' : '') + DOW[r.dow] + ' · ' + esc(r.name) + '</button>';
-      }).join('') + '</div></div>';
+      }).join('') + '</div>' +
+      (locked ? '<p class="lock-line"><span>Locked in until you save it.</span><button type="button" class="linkbtn" data-act="unpin">Back to the planned session, ' + esc(sessById(def).name) + '</button></p>' : '') + '</div>';
     if (d.touched && d.started !== today && d.date !== today) {
       html += '<div class="note-box warn"><strong>Started on ' + fmtDate(d.started, true) + ' and never saved</strong><span>These entries will be saved with the date ' + fmtDate(d.date, true) + ' unless you change it.</span>' +
         '<div class="row-btns"><button type="button" class="btn" data-act="use-today">Use today\'s date</button></div></div>';
@@ -1474,6 +1507,9 @@ function renderToday() {
     '<button type="button" class="btn primary big" data-act="finish">' + (edit ? 'Save changes' : 'Finish and save') + '</button>' +
     (edit ? '' : '<button type="button" class="btn" data-act="clear-draft">Clear everything entered for this session</button>') + '</div>';
   el.innerHTML = html;
+  [].forEach.call(el.querySelectorAll('.hero .picker'), function (row) {   /* the chosen day and session stay in view on a narrow screen */
+    var on = row.querySelector('[aria-pressed="true"]'); if (on && on.offsetLeft + on.offsetWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - 16;
+  });
 }
 /* Back-off sets follow today's top set. Before it is done they sit at a share of its weight; once its reps are in, they are set from
    the max that set implies (reps plus reps in reserve, up to 3), so a strong day lifts them and a weak day lowers them.
@@ -1505,7 +1541,7 @@ function todayInput(e) {
     }
     return;
   }
-  if (t.id === 'sess-date') { if (ISO.test(t.value)) { d.date = t.value; touch(d); } return; }
+  if (t.id === 'sess-date') { if (ISO.test(t.value) && t.value <= todayISO()) { d.date = t.value; touch(d); if (e.type === 'change' && !d.editId) renderToday(); } return; }
   if (t.id === 'sess-note') { d.note = t.value; touch(d); return; }
   if (t.id === 'sess-easy') { if (e.type === 'change') { d.easy = t.checked; touch(d); } return; }
   if (t.id === 'sess-bw') { d.bw = t.value; touch(d); return; }
@@ -1532,7 +1568,13 @@ function todayClick(e) {
   if (act === 'setup-save') { saveSetup(); return; }
   if (act === 'setup-cancel') { setupEdit = false; renderToday(); location.hash = '#data'; return; }
   if (act === 'setup-restore') { location.hash = '#data'; return; }
-  if (act === 'pick') { curSid = b.dataset.sid; summary = null; renderToday(); window.scrollTo(0, 0); return; }
+  if (act === 'pick') {
+    var was = cur().date; curSid = b.dataset.sid; pin(curSid); summary = null;
+    d = cur(); if (!hasData(d) && d.date !== was) { d.date = was; touch(d); }   /* the day you chose carries over to the new session */
+    renderToday(); return;
+  }
+  if (act === 'unpin') { unpin(); curSid = null; summary = null; d = cur(); renderToday(); window.scrollTo(0, 0); return; }
+  if (act === 'day') { d = cur(); if (ISO.test(b.dataset.d) && b.dataset.d <= todayISO()) { d.date = b.dataset.d; touch(d); } renderToday(); return; }
   if (act === 'dismiss-summary') { summary = null; renderToday(); return; }
   if (act === 'deload-start') { S.meta.deloadUntil = addDays(todayISO(), 6); gen++; saveMeta(); renderAll(); toast('Deload week started.'); return; }
   if (act === 'deload-snooze') { S.meta.snooze = S.sessions.length + 5; saveMeta(); renderToday(); return; }
@@ -1540,7 +1582,7 @@ function todayClick(e) {
   if (act === 'finish') { finish(b); return; }
   if (act === 'cancel-edit') { delete drafts.__edit; saveDrafts(); renderToday(); location.hash = '#history'; toast('Nothing was changed.'); return; }
   if (act === 'clear-draft') { if (!confirmTap(b)) return; delete drafts[curSid]; saveDrafts(); renderToday(); window.scrollTo(0, 0); toast('Entries cleared.'); return; }
-  if (act === 'open-draft') { curSid = b.dataset.sid; summary = null; renderToday(); window.scrollTo(0, 0); return; }
+  if (act === 'open-draft') { curSid = b.dataset.sid; pin(curSid); summary = null; renderToday(); window.scrollTo(0, 0); return; }
   if (act === 'discard-draft') { if (!confirmTap(b)) return; delete drafts[b.dataset.sid]; saveDrafts(); renderToday(); return; }
   if (act === 'use-today') { d = cur(); d.date = todayISO(); d.started = d.date; touch(d); renderToday(); return; }
   if (act === 'unskip') { d = cur(); delete d.skip[b.dataset.ex]; touch(d); relist(d); return; }
@@ -1623,7 +1665,7 @@ function finish(btn) {
   if (dur >= 60 && dur <= 6 * 3600) s.dur = dur;   /* left out if the sheet sat open for hours */
   S.sessions.push(s);
   if (bwv) addBW(s.date, bwv, true);
-  delete drafts[d.sid]; saveDrafts(); gen++; saveMeta();
+  delete drafts[d.sid]; saveDrafts(); unpin(); gen++; saveMeta();
   var ups = [];
   if (!d.deload && !d.easy && d.sid !== 'test') c.entries.forEach(function (e) {
     var p = plan(e.ex, before[e.ex].n, false, d.sid);

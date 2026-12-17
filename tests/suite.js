@@ -376,6 +376,50 @@ T('an unfinished sheet survives a reload', async () => withState([], async page 
   eq((await page.$eval('#r-bench-0', e => e.value)), '4', 'typed reps are kept');
 }));
 
+T('pick the day, then lock in the session', async () => {
+  const { ctx, page } = await open();
+  const at = t => page.clock.setFixedTime(new Date(t));
+  const title = () => page.textContent('.hero-title');
+  const days = () => page.$$eval('#v-today .picker [data-act="day"]', b => b.map(x => x.textContent));
+  const onDay = () => page.$eval('#v-today .picker [data-act="day"][aria-pressed="true"]', b => b.dataset.d).catch(() => '');
+  eq(await title(), 'Chest A', 'Monday opens on Chest A');
+  eq((await days()).slice(0, 3), ['Today', 'Yesterday', 'Sat 14'], 'the last week as one-tap days');
+  eq((await days()).length, 7, 'today and six days back');
+  eq(await onDay(), '2026-11-16', 'today is chosen to start');
+  ok(!(await page.$('#v-today .lock-line')), 'nothing locked on the planned session');
+  await page.click('#v-today [data-act="day"][data-d="2026-11-15"]');
+  eq(await onDay(), '2026-11-15', 'tapping Yesterday picks it');
+  await pick(page, 'chestB');
+  eq(await title(), 'Chest B', 'the chosen session shows');
+  eq(await onDay(), '2026-11-15', 'the chosen day carries over to the new session');
+  ok(/Locked in/.test(await page.innerText('#v-today .lock-line')), 'says the pick is locked');
+  await page.reload(); await page.waitForSelector('.hero-title');
+  eq(await title(), 'Chest B', 'still chosen after a reload');
+  await at('2026-11-17T17:00:00Z'); await page.reload(); await page.waitForSelector('.hero-title');
+  eq(await title(), 'Chest B', 'still chosen the next day');
+  await page.click('#v-today [data-act="unpin"]');
+  eq(await title(), 'Back A', 'back to the planned session for Tuesday');
+  ok(!(await page.$('#v-today .lock-line')), 'the lock line goes away');
+  await pick(page, 'backB'); await page.reload(); await page.waitForSelector('.hero-title');
+  eq(await title(), 'Back B', 'picked again');
+  await at('2026-11-19T17:00:00Z'); await page.reload(); await page.waitForSelector('.hero-title');
+  ok(await title() !== 'Back B', 'a pick never started is dropped after a day', await title());
+  await pick(page, 'backB');
+  const first = (await cards(page))[0]; await page.fill(`#r-${first}-0`, '8');
+  await at('2026-11-23T17:00:00Z'); await page.reload(); await page.waitForSelector('.hero-title');
+  eq(await title(), 'Back B', 'a pick with sets entered stays until it is saved');
+  await page.fill('#sess-date', '2026-11-02'); await page.dispatchEvent('#sess-date', 'change');
+  ok(/Nov 2/.test(await page.innerText('#v-today .pick-date')), 'an older date shows on the date chip', await page.innerText('#v-today .pick-date'));
+  ok(!(await onDay()), 'no recent day is highlighted then');
+  await page.click('#v-today [data-act="day"][data-d="2026-11-22"]');
+  await finish(page);
+  const st = await store(page), last = st.sessions[st.sessions.length - 1];
+  eq([last.sid, last.date], ['backB', '2026-11-22'], 'saved as the chosen session on the chosen day');
+  ok(!(await page.$('#v-today .lock-line')), 'saving releases the lock');
+  eq(await ev(page, () => localStorage.getItem('liftledger.pick.v1')), null, 'nothing left locked');
+  await ctx.close();
+});
+
 T('session clock and rest timer', async () => {
   const { ctx, page } = await open();
   const at = s => page.clock.setFixedTime(new Date(new Date(MON).getTime() + s * 1000));
