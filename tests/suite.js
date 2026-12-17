@@ -488,6 +488,18 @@ T('bench estimates: all days, heavy day and volume day', async () => withState([
   ok(/245 × 3/.test(txt) && !/Friday/.test(txt) && !/225 × 7/.test(txt), 'the heavy-day trend leaves out the volume day', txt);
 }));
 
+T('the all-days bench trend keeps one point a day, the best of it', async () => withState([
+  sess('2026-12-14', 'chestA', [{ ex: 'benchsingle', sets: [{ k: 'work', w: 260, r: 1, rir: 1 }] }, { ex: 'bench', sets: top(245, 4, 2, [[235, 4]]) }]),
+  sess('2026-12-17', 'chestB', [{ ex: 'benchsingle', sets: [{ k: 'work', w: 275, r: 1 }] }, { ex: 'benchvol', sets: sets(225, [5, 5, 5, 7], [2, 2, 2, 1]) }]),
+], async page => {
+  await go(page, 'progress');
+  const rows = await page.$eval('#chart-main', c => [...c.closest('.chart-card').querySelectorAll('tbody tr')].map(r => r.textContent).filter(t => /^Dec/.test(t)));
+  eq(rows.length, 2, 'one point for each day, not one for the single and one for the working sets');
+  const want = await ev(page, () => [Math.round(window.__t.e1rm(245, 6)), Math.round(window.__t.e1rm(225, 8))]);
+  ok(rows.some(r => r.indexOf(String(want[0])) >= 0) && rows.some(r => r.indexOf(String(want[1])) >= 0) && !rows.some(r => /single/.test(r)),
+    'each day reads its best set, so a lighter single does not pull the line down', rows);
+}));
+
 T('weekly volume bars on the Progress tab', async () => withState([
   sess('2026-11-02', 'chestA', [{ ex: 'bench', sets: top(200, 5, 1, [[180, 5], [180, 5]]) }]),
   sess('2026-11-06', 'chestB', [{ ex: 'benchvol', sets: sets(180, [7, 7], 2) }]),
