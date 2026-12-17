@@ -470,6 +470,24 @@ T('a new lifter sets up their own program', async () => {
   await ctx.close();
 });
 
+T('bench estimates: all days, heavy day and volume day', async () => withState([
+  sess('2026-11-09', 'chestA', [{ ex: 'bench', sets: top(245, 3, 1, [[225, 4]]) }]),
+  sess('2026-11-13', 'chestB', [{ ex: 'benchvol', sets: sets(225, [7, 7, 6], 1) }]),
+], async page => {
+  await go(page, 'progress');
+  const tiles = await page.$$eval('#v-progress .tile', t => t.map(x => [x.querySelector('.tile-k').textContent, Number(x.querySelector('.tile-v').firstChild.textContent)]));
+  const want = await ev(page, () => ({ heavy: Math.round(window.__t.e1rm(245, 4)), vol: Math.round(window.__t.e1rm(225, 8)) }));
+  const get = k => (tiles.find(t => t[0] === k) || [])[1];
+  eq(get('Bench Press, heavy day'), want.heavy, 'the heavy-day tile reads only the heavy day');
+  eq(get('Bench Press, volume day'), want.vol, 'the volume-day tile reads only the volume day');
+  eq(get('Bench Press, all days'), Math.max(want.heavy, want.vol), 'the all-days tile takes the best of both');
+  const opts = await page.$$eval('#chart-ex option', o => o.map(x => x.value));
+  ok(opts.indexOf('benchheavy') === opts.indexOf('bench') + 1, 'the heavy day sits right after the all-days bench in the trend list', opts);
+  await page.selectOption('#chart-ex', 'benchheavy'); await page.waitForTimeout(150);
+  const txt = await page.$eval('#chart-main', c => c.closest('.chart-card').querySelector('tbody').textContent);
+  ok(/245 × 3/.test(txt) && !/Friday/.test(txt) && !/225 × 7/.test(txt), 'the heavy-day trend leaves out the volume day', txt);
+}));
+
 T('weekly volume bars on the Progress tab', async () => withState([
   sess('2026-11-02', 'chestA', [{ ex: 'bench', sets: top(200, 5, 1, [[180, 5], [180, 5]]) }]),
   sess('2026-11-06', 'chestB', [{ ex: 'benchvol', sets: sets(180, [7, 7], 2) }]),

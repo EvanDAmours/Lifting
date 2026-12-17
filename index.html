@@ -613,7 +613,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '17 Dec 2026, build 76';
+var VERSION = '17 Dec 2026, build 77';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1788,7 +1788,14 @@ function bestSet(sets) {
   var b = null; pool.forEach(function (s) { if (!b || e1rm(s.w, setReps(s)) > e1rm(b.w, setReps(b))) b = s; });
   return b;
 }
-var SERIES_IDS = { bench: ['bench', 'benchvol', 'benchsingle'] };   /* the bench trend covers every bench lift */
+var SERIES_IDS = { bench: ['bench', 'benchvol', 'benchsingle'], benchheavy: ['bench'] };   /* the bench trend covers every bench lift; benchheavy is the heavy day alone */
+var SERIES_NAME = { bench: 'Bench Press, all days', benchheavy: 'Bench Press, heavy day' };
+function seriesName(id) { return SERIES_NAME[id] || EX[id].n; }
+function trendIds() {   /* lifts with history, with the heavy bench day listed on its own after the combined bench */
+  var ids = Object.keys(EX).filter(function (id) { return hist(id).length; }), i = ids.indexOf('bench');
+  if (i >= 0) ids.splice(i + 1, 0, 'benchheavy');
+  return ids;
+}
 function seriesFor(exId) {
   var out = [];
   (SERIES_IDS[exId] || [exId]).forEach(function (id) {
@@ -1913,18 +1920,18 @@ function renderProgress() {
   if (gateTab('#v-progress')) return;
   var el = $('#v-progress'), html = '';
   html += goalHTML();
-  html += '<h2 class="h-sec">Estimated one-rep max</h2><div class="tiles">' + ['bench', 'squat', 'incbb', 'rdl'].map(function (id) {
+  html += '<h2 class="h-sec">Estimated one-rep max</h2><div class="tiles">' + ['bench', 'benchheavy', 'benchvol', 'squat', 'incbb', 'rdl'].map(function (id) {
     var sr = seriesFor(id); if (!sr.length) return '';
     var cur = currentMax(sr).y, d = Math.round(cur) - Math.round(sr[0].y);
-    return '<div class="tile"><div class="tile-k">' + esc(id === 'bench' ? 'Bench Press, both days' : EX[id].n) + '</div><div class="tile-v">' + Math.round(cur) + '<small>lb</small></div>' +
+    return '<div class="tile"><div class="tile-k">' + esc(seriesName(id)) + '</div><div class="tile-v">' + Math.round(cur) + '<small>lb</small></div>' +
       '<div class="tile-d' + (d > 0 ? ' up' : '') + '">' + (sr.length < 2 ? 'Baseline, ' + esc(sr[0].label) : (d > 0 ? '▲ ' + d + ' lb since ' + esc(sr[0].d) : d < 0 ? '▼ ' + (-d) + ' lb since ' + esc(sr[0].d) : 'Level since ' + esc(sr[0].d))) + '</div></div>';
-  }).join('') + '</div><details class="how"><summary>How it is estimated</summary><p>Your best set of the last four weeks, from the average of the Mayhew and Wathen equations, counting reps logged in reserve (up to 3). Bench combines Monday and Friday, and matches the goal card. The chart below plots the best set of each session the same way.</p></details>';
+  }).join('') + '</div><details class="how"><summary>How it is estimated</summary><p>Your best set of the last four weeks, from the average of the Mayhew and Wathen equations, counting reps logged in reserve (up to 3). The all-days bench combines the heavy day, the volume day and any singles, and matches the goal card; the heavy-day and volume-day tiles split it by day. The chart below plots the best set of each session the same way.</p></details>';
 
-  var withHist = Object.keys(EX).filter(function (id) { return hist(id).length; });
+  var withHist = trendIds();
   if (withHist.indexOf(chartEx) < 0) chartEx = withHist[0];
   var sr = seriesFor(chartEx);
   html += '<h2 class="h-sec">Lift trend</h2><div class="card chart-card"><label class="small muted" for="chart-ex">Exercise</label><select id="chart-ex">' +
-    withHist.map(function (id) { return '<option value="' + id + '"' + (id === chartEx ? ' selected' : '') + '>' + esc(EX[id].n) + '</option>'; }).join('') + '</select>' +
+    withHist.map(function (id) { return '<option value="' + id + '"' + (id === chartEx ? ' selected' : '') + '>' + esc(seriesName(id)) + '</option>'; }).join('') + '</select>' +
     '<div class="chart" id="chart-main"></div>' + (sr.length < 2 ? '<p class="small muted">One data point so far. The line appears after your next session with this lift.</p>' : '') +
     '<details class="how"><summary>Show as table</summary><div class="scroll-x"><table class="data"><thead><tr><th>Date</th><th>Best set</th><th>Est. max</th></tr></thead><tbody>' +
     sr.slice().reverse().map(function (p) { return '<tr><td>' + esc(p.d) + '</td><td>' + esc(p.label) + '</td><td>' + Math.round(p.y) + ' lb</td></tr>'; }).join('') + '</tbody></table></div></details></div>';
@@ -1941,7 +1948,7 @@ function renderProgress() {
   }
   var lg = (vw.some(function (b) { return b.dl && !b.now && b.v > 0; }) ? '<span><i class="lg-dl"></i>Deload week</span>' : '') + (vw.some(function (b) { return b.now && b.v > 0; }) ? '<span><i class="lg-now"></i>This week so far</span>' : '');
   html += '<h2 class="h-sec">Weekly volume</h2><div class="card chart-card"><label class="small muted" for="vol-ex">Exercise</label><select id="vol-ex">' +
-    withHist.map(function (id) { return '<option value="' + id + '"' + (id === volEx ? ' selected' : '') + '>' + esc(id === 'bench' ? 'Bench Press, both days' : EX[id].n) + '</option>'; }).join('') + '</select>' + vh +
+    withHist.map(function (id) { return '<option value="' + id + '"' + (id === volEx ? ' selected' : '') + '>' + esc(seriesName(id)) + '</option>'; }).join('') + '</select>' + vh +
     '<div class="chart" id="chart-vol"></div>' + (lg ? '<div class="legend">' + lg + '</div>' : '') +
     '<details class="how"><summary>Details</summary><p>Total pounds lifted each week, Monday to Sunday: weight × reps over every set you logged, as you log it (per dumbbell for dumbbell lifts). It climbs as your loads and reps go up, so it shows progressive overload. For muscle growth, the count of hard sets is the measure the research uses, shown under Hard sets below.' + (firstWk ? ' The comparison skips your first week of logging, which is usually a partial week.' : '') + '</p><div class="scroll-x"><table class="data"><thead><tr><th>Week of</th><th>Sets</th><th>Reps</th><th>Volume</th></tr></thead><tbody>' +
     vw.slice().reverse().map(function (b) { return '<tr><td>' + esc(fmtDate(b.wk)) + (b.now ? ' (so far)' : b.dl ? ' (deload)' : '') + '</td><td>' + b.sets + '</td><td>' + b.reps + '</td><td>' + (b.v ? fmtN(b.v) + ' lb' : '–') + '</td></tr>'; }).join('') + '</tbody></table></div></details></div>';
