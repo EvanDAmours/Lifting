@@ -617,7 +617,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '19 Dec 2026, build 78';
+var VERSION = '19 Dec 2026, build 79';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1858,11 +1858,12 @@ function seriesFor(exId) {
     hist(id).forEach(function (e) {
       var b = bestSet(e.sets), rr = setReps(b);
       out.push({ date: e.date, x: dateOf(e.date).getTime(), y: e1rm(b.w, rr), low: rr === 1 ? b.w : b.w * 36 / (37 - Math.min(rr, 36)), d: fmtDate(e.date),
-        label: fmtW(b.w) + ' × ' + b.r + (rr > b.r ? ', ' + (rr - b.r) + ' left' : '') + (id === 'benchvol' ? ', Friday' : '') });
+        label: fmtW(b.w) + ' × ' + b.r + (rr > b.r ? ', ' + (rr - b.r) + ' left' : '') + (id === 'benchvol' ? ', Friday' : id === 'benchsingle' ? ', single' : '') });
     });
   });
   out.sort(function (a, b) { return a.x - b.x; });
-  return out;
+  /* a combined trend keeps one point a day, the day's best: a single done before the working sets is not a second, lower reading */
+  return out.filter(function (p, i) { return !out.some(function (q, j) { return j !== i && q.date === p.date && (q.y > p.y || (q.y === p.y && j < i)); }); });
 }
 function currentMax(sr) {   /* best of the four weeks up to the latest session, so one flat day does not drag it down */
   if (!sr.length) return null;
@@ -1981,7 +1982,7 @@ function renderProgress() {
     var cur = currentMax(sr).y, d = Math.round(cur) - Math.round(sr[0].y);
     return '<div class="tile"><div class="tile-k">' + esc(seriesName(id)) + '</div><div class="tile-v">' + Math.round(cur) + '<small>lb</small></div>' +
       '<div class="tile-d' + (d > 0 ? ' up' : '') + '">' + (sr.length < 2 ? 'Baseline, ' + esc(sr[0].label) : (d > 0 ? '▲ ' + d + ' lb since ' + esc(sr[0].d) : d < 0 ? '▼ ' + (-d) + ' lb since ' + esc(sr[0].d) : 'Level since ' + esc(sr[0].d))) + '</div></div>';
-  }).join('') + '</div><details class="how"><summary>How it is estimated</summary><p>Your best set of the last four weeks, from the average of the Mayhew and Wathen equations, counting reps logged in reserve (up to 3). The all-days bench combines the heavy day, the volume day and any singles, and matches the goal card; the heavy-day and volume-day tiles split it by day. The chart below plots the best set of each session the same way.</p></details>';
+  }).join('') + '</div><details class="how"><summary>How it is estimated</summary><p>Your best set of the last four weeks, from the average of the Mayhew and Wathen equations, counting reps logged in reserve (up to 3). The all-days bench combines the heavy day, the volume day and any singles, and matches the goal card; the heavy-day and volume-day tiles split it by day. The chart below plots the best set of each day the same way: on a day with a single and working sets, the better of the two.</p></details>';
 
   var withHist = trendIds();
   if (withHist.indexOf(chartEx) < 0) chartEx = withHist[0];
