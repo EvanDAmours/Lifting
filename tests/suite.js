@@ -376,6 +376,39 @@ T('an unfinished sheet survives a reload', async () => withState([], async page 
   eq((await page.$eval('#r-bench-0', e => e.value)), '4', 'typed reps are kept');
 }));
 
+T('dumbbells cap at the heaviest the gym has, then swap', async () => {
+  const row = (date, w, reps) => sess(date, 'backA', [{ ex: 'dbrow', sets: sets(w, reps, 1) }]);
+  await withState([row('2026-11-10', 95, [12, 12, 11])], async page => {
+    const p = await planOf(page, 'dbrow', 3, 'backA');
+    eq([p.w, p.status], [100, 'up'], 'goes to 100, not 105');
+    ok(/heaviest dumbbell/.test(p.note), 'says why it stops at 100', p.note);
+  });
+  await withState([row('2026-11-10', 100, [12, 11, 10])], async page => {
+    const p = await planOf(page, 'dbrow', 3, 'backA');
+    eq([p.w, p.status, p.rows.map(r => r.t)], [100, 'cap', [12, 12, 12]], 'holds at 100 and asks for 12 on every set');
+    ok(/Bring every set up to 12/.test(p.note) && /Chest-Supported Row/.test(p.note), 'explains the cap and what comes next', p.note);
+    eq(await ev(page, () => window.__t.plan('dbrow', 3, false, 'backA').swap), '', 'no swap offered yet');
+  });
+  const { ctx, page } = await open({ time: '2026-11-17T17:00:00Z', state: OWNER([row('2026-11-10', 100, [12, 12, 12])]) });
+  eq(await chip(page, 'dbrow'), 'Top dumbbell', 'the card shows the cap');
+  const btn = '#v-today [data-card="dbrow"] [data-act="gear-swap"]';
+  ok(/Chest-Supported Row/.test(await page.textContent(btn)), 'offers the swap once every set reached 12');
+  await page.click(btn); await page.waitForTimeout(150);
+  const cs = await cards(page);
+  ok(cs.indexOf('csrow') >= 0 && cs.indexOf('dbrow') < 0, 'the row slot now holds the chest-supported row', cs);
+  eq((await store(page)).meta.gear.subs, { dbrow: 'csrow' }, 'the swap is saved');
+  eq(await ev(page, () => window.__t.ROT.find(r => r.id === 'backB').items.map(i => i[0]).indexOf('csrow') >= 0), true, 'and applies to the other back day too');
+  await page.reload(); await page.waitForSelector('.hero-title');
+  ok((await cards(page)).indexOf('csrow') >= 0, 'kept after a reload');
+  await go(page, 'program');
+  await page.click('#v-program [data-act="gear-unswap"][data-ex="dbrow"]'); await page.waitForTimeout(150);
+  eq((await store(page)).meta.gear.subs, {}, 'undo puts the dumbbell row back');
+  await page.fill('#gear-max', '120'); await page.click('#v-program [data-act="gear-max"]'); await page.waitForTimeout(150);
+  eq((await store(page)).meta.gear.dbMax, 120, 'the heaviest dumbbell can be changed');
+  eq((await planOf(page, 'dbrow', 3, 'backA')).w, 105, 'and the row moves up again under a higher cap');
+  await ctx.close();
+});
+
 T('pick the day, then lock in the session', async () => {
   const { ctx, page } = await open();
   const at = t => page.clock.setFixedTime(new Date(t));

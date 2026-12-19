@@ -481,6 +481,8 @@ var EX = {
               cue: 'Saturday\'s pulldown comes after both rows, so it runs lighter than Tuesday\'s fresh pulldown and keeps its own record. Full hang at the top, elbows down to your sides, no swinging.' },
   dbrow:    { n: 'Single-Arm Dumbbell Row', eq: 'db', type: 'dp', range: [8, 12], inc: 5, rest: 120, rir: '1–2', m: { back: 1, biceps: 0.5, rear: 0.5 },
               cue: 'Let the shoulder blade stretch forward at the bottom, then row to the hip. Log the reps per arm.' },
+  csrow:    { n: 'Chest-Supported Row', eq: 'machine', type: 'dp', range: [8, 12], inc: 10, rest: 120, rir: '1–2', start: 180, m: { back: 1, biceps: 0.5, rear: 0.5 },
+              cue: 'The row for when the dumbbells run out: a chest-supported machine row or a chest-supported T-bar, whichever your gym has. Chest stays on the pad so the lower back does no work. Let the shoulder blades stretch forward at the bottom, then row toward the lower ribs. Weight is the total on the machine.' },
   cablerow: { n: 'Seated Cable Row, wide grip', eq: 'cable', type: 'dp', range: [6, 12], inc: 20, rest: 120, rir: '1–2', start: 160, m: { back: 1, biceps: 0.5, rear: 0.5 },
               cue: 'Wide-grip attachment, hands at or just outside shoulder width. Reach forward for a full stretch, pull to the lower ribs, keep the torso still. Cable-row stacks move in big steps, so the range starts at 6: build reps at one weight until your sets reach 12, then take the next plate.' },
   latraise: { n: 'Lateral Raise', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 90, rir: '0–1', start: 20, m: { side: 1 },
@@ -501,6 +503,8 @@ var EX = {
               cue: 'The last curl of Saturday, done with tired biceps, so it runs lighter than your fresh dumbbell curl and keeps its own record. Chase the pump and take sets close to failure.' },
   pushdownfin: { n: 'Triceps Pushdown, finisher', eq: 'cable', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '0–1', start: 50, m: { triceps: 1 },
               cue: 'The last exercise of Monday, done after all the pressing, so it runs lighter than Friday\'s pushdown and keeps its own record. Elbows pinned, full lockout, take sets close to failure.' },
+  bbshrug:  { n: 'Barbell Shrug', eq: 'barbell', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '1', start: 210, m: { traps: 1 },
+              cue: 'The shrug for when the dumbbells run out. Hands just outside the thighs, bar against the legs. Shrug straight up toward the ears, pause a second at the top, lower all the way. No rolling the shoulders. Use straps if grip gives out first.' },
   shrug:    { n: 'Dumbbell Shrug', eq: 'db', type: 'dp', range: [8, 12], inc: 5, rest: 90, rir: '1', start: 80, m: { traps: 1 },
               cue: 'Stand tall with the dumbbells at your sides. Shrug straight up toward the ears, pause a second at the top, lower all the way. No rolling the shoulders. Use straps if grip gives out first. Weight is per hand.' },
   wristcurl: { n: 'Dumbbell Wrist Curl', eq: 'db', type: 'dp', range: [6, 12], inc: 5, rest: 90, rir: '0–1', start: 25, m: { forearms: 1 },
@@ -613,7 +617,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '17 Dec 2026, build 77';
+var VERSION = '19 Dec 2026, build 78';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -622,7 +626,7 @@ var RETIRED = {
   dbpress: { n: 'Seated Dumbbell Shoulder Press', m: { front: 1, side: 0.5, triceps: 0.5 } }
 };
 function exInfo(id) { return EX[id] || RETIRED[id] || { n: id, m: {} }; }
-function defMeta() { return { deloadUntil: '', snooze: 0, bw: [], lastBackup: '', updatedAt: 0, resetAt: 0, deleted: {}, mob: [], mobOff: [], profile: null, test: null }; }
+function defMeta() { return { deloadUntil: '', snooze: 0, bw: [], lastBackup: '', updatedAt: 0, resetAt: 0, deleted: {}, mob: [], mobOff: [], profile: null, test: null, gear: null }; }
 var S = { meta: defMeta(), sessions: [] };
 var drafts = {};
 var curSid = null, summary = null, chartEx = 'bench', volEx = 'bench', storageOK = true, renderedDay = '';
@@ -690,8 +694,26 @@ function cleanMeta(m) {
   o.snooze = Number(m.snooze) || 0; o.updatedAt = Number(m.updatedAt) || 0; o.bw = cleanBW(m.bw); o.resetAt = Number(m.resetAt) || 0;
   o.mob = cleanDays(m.mob); o.mobOff = cleanDays(m.mobOff); o.profile = cleanProfile(m.profile);
   if (m.test && typeof m.test === 'object' && Number(m.test.t) > 0 && (m.test.d === '' || (typeof m.test.d === 'string' && ISO.test(m.test.d)))) o.test = { d: m.test.d, t: Number(m.test.t) };
+  o.gear = cleanGear(m.gear);
   if (m.deleted && typeof m.deleted === 'object' && !Array.isArray(m.deleted)) Object.keys(m.deleted).forEach(function (k) { if (IDRE.test(k) && Number(m.deleted[k]) > 0) o.deleted[k] = Number(m.deleted[k]); });
   return o;
+}
+/* Equipment: the heaviest dumbbell at your gym, and the lifts swapped for a version that loads heavier once a dumbbell lift tops out there. */
+var DB_ALT = { dbrow: 'csrow', shrug: 'bbshrug' };
+function cleanGear(g) {
+  if (!g || typeof g !== 'object' || !(Number(g.t) > 0)) return null;
+  var o = { t: Number(g.t), dbMax: 100, subs: {} }, mx = Math.round(Number(g.dbMax) / 5) * 5;
+  if (mx >= 20 && mx <= 300) o.dbMax = mx;
+  if (g.subs && typeof g.subs === 'object') Object.keys(g.subs).forEach(function (k) { if (DB_ALT[k] && g.subs[k] === DB_ALT[k]) o.subs[k] = g.subs[k]; });
+  return o;
+}
+function dbMax() { return S.meta.gear ? S.meta.gear.dbMax : 100; }
+function gearSet(fn) { var g = S.meta.gear ? JSON.parse(JSON.stringify(S.meta.gear)) : { dbMax: 100, subs: {} }; fn(g); g.t = Date.now(); S.meta.gear = cleanGear(g); gen++; saveMeta(); }
+var ROT_ITEMS = null;
+function applySubs() {   /* the program as written, with any swapped lifts put in their place */
+  if (!ROT_ITEMS) ROT_ITEMS = ROT.map(function (r) { return r.items.map(function (it) { return it.slice(); }); });
+  var subs = S.meta.gear ? S.meta.gear.subs : {};
+  ROT.forEach(function (r, i) { r.items = ROT_ITEMS[i].map(function (it) { return [subs[it[0]] || it[0], it[1]]; }); });
 }
 /* Starting numbers and goal for someone other than the original owner, entered on first run.
    { owner: true } marks the original owner's log, which keeps the built-in numbers. */
@@ -772,6 +794,7 @@ function mergeStates(a, b) {   /* a = this device, b = the other copy; ties go t
   m.mob = on.filter(function (x) { return x.t > m.resetAt && !(offBy[x.d] >= x.t); });
   m.mobOff = off.filter(function (x) { return x.t > m.resetAt; });
   m.test = !bm.test ? am.test || null : !am.test ? bm.test : (bm.test.t > am.test.t ? bm.test : am.test);   /* the newest plan wins */
+  m.gear = !bm.gear ? am.gear || null : !am.gear ? bm.gear : (bm.gear.t > am.gear.t ? bm.gear : am.gear);   /* the newest equipment setting wins */
   m.profile = !bm.profile ? am.profile || null : !am.profile ? bm.profile : (bm.profile.t > am.profile.t ? bm.profile : am.profile);   /* the newer setup wins */
   return { meta: m, sessions: sessions };
 }
@@ -780,7 +803,7 @@ function canon(st) {   /* one fixed text form of a log, so two copies can be com
   var m = st.meta;
   return JSON.stringify({ meta: { deloadUntil: m.deloadUntil || '', snooze: m.snooze || 0, lastBackup: m.lastBackup || '', updatedAt: m.updatedAt || 0, resetAt: m.resetAt || 0, deleted: del,
       mob: (m.mob || []).map(function (x) { return [x.d, x.t]; }), mobOff: (m.mobOff || []).map(function (x) { return [x.d, x.t]; }),
-      bw: (m.bw || []).slice().sort(function (x, y) { return x.d < y.d ? -1 : 1; }).map(function (x) { return [x.d, x.w, x.t || 0]; }), profile: m.profile || null, test: m.test || null },
+      bw: (m.bw || []).slice().sort(function (x, y) { return x.d < y.d ? -1 : 1; }).map(function (x) { return [x.d, x.w, x.t || 0]; }), profile: m.profile || null, test: m.test || null, gear: m.gear || null },
     sessions: st.sessions.slice().sort(function (x, y) { return x.id < y.id ? -1 : 1; }) });
 }
 function syncErr(code, msg) { return { sync: true, code: code, msg: msg }; }
@@ -986,7 +1009,7 @@ function plan(exId, n, deload, day) {
   if (ex.type === 'top') { var ht = h.filter(hasTop); if (ht.length) h = ht; }   /* a day with only back-off sets does not move the top set */
   var last = h[h.length - 1], real = h.filter(function (e) { return !e.base; }).slice(-3), real6 = h.filter(function (e) { return !e.base && e.date > lastDeloadDate(); }).slice(-6);   /* a deload starts a fresh count */
   var afterDeload = last && lastDeloadDate() > last.date;   /* a deload since this lift was last done: never reset straight after it */
-  var w, status, note, tg = [];
+  var w, status, note, tg = [], swap = '';
   if (!last) {
     w = startOf(exId); status = 'new';
     note = 'Starting estimate. Adjust it today so the first set lands in the rep range with about 2 reps left. After that the app sets the load.';
@@ -1076,6 +1099,19 @@ function plan(exId, n, deload, day) {
         if (wo > w && repsAt(other, wo)[0] >= lo) { w = wo; status = 'hold'; tg = []; note = 'Matched to the ' + fmtW(wo) + ' lb you handled on ' + DOWF[dateOf(other.date).getDay()] + '. Build reps from there.'; }
       }
     }
+    /* The heaviest dumbbell at your gym caps the load. At the cap, every set is brought to the top of the range, which is the
+       progression left; reps are not pushed past the range. After that, a version that loads heavier takes the slot. */
+    var cap = dbMax(), alt = DB_ALT[exId];
+    if (ex.eq === 'db' && w0 >= cap && (w > cap || status === 'hold')) {
+      var full = last.sets.length >= 2 && last.sets.every(function (s) { return s.w >= cap && s.r >= hi; });
+      w = cap; status = 'cap'; tg = []; for (i = 0; i < n; i++) tg.push(hi);
+      if (full && alt) swap = alt;
+      note = full ? 'Every set reached ' + hi + ' with the ' + cap + ' lb dumbbells, the heaviest at your gym, so the load cannot go up here.' +
+          (alt ? ' Swap to the ' + EX[alt].n + ' to keep adding weight.' : ' To keep adding weight, add a machine or barbell version from the exercise list in its place.')
+        : cap + ' lb is the heaviest dumbbell at your gym, so the load stays here. Bring every set up to ' + hi + '.' + (alt ? ' Then the app offers a swap to the ' + EX[alt].n + ', which you can keep loading.' : '');
+    } else if (ex.eq === 'db' && w >= cap && w0 < cap && status === 'up') {
+      w = cap; note = fmtW(w0) + ' × ' + reps.join(', ') + ' reached the top of the range. Go to ' + cap + ' lb, the heaviest dumbbell at your gym, and start again from the low end of the range.';
+    }
   }
   /* The two bench days talk to each other. Both express the same one-rep max, so a session on the other bench day since this
      one was last done is read as fresh evidence of it. If it supports a heavier load here than this day's own record does,
@@ -1092,6 +1128,7 @@ function plan(exId, n, deload, day) {
       }
     }
   }
+  if (ex.eq === 'db' && w > dbMax()) w = dbMax();   /* a starting estimate never asks for a dumbbell the gym does not have */
   var rows = [], k;
   if (deload) {
     var r0 = ex.type === 'top' ? ex.bo.range[0] : lo;
@@ -1114,9 +1151,9 @@ function plan(exId, n, deload, day) {
   } else {
     for (k = 0; k < n; k++) rows.push(tg[k] ? { k: 'work', w: w, t: tg[k] } : { k: 'work', w: w, t: lo, tr: lo + '–' + hi });
   }
-  return { w: w, rows: rows, status: status, note: note, last: last, est: !last };
+  return { w: w, rows: rows, status: status, note: note, last: last, est: !last, swap: swap };
 }
-var CHIP = { single: 'Practice', test: 'Max test', up: '▲ More weight', hold: 'Add reps', down: '▼ Lighter', reset: 'Reset', new: 'Starting load', deload: 'Deload' };
+var CHIP = { cap: 'Top dumbbell', single: 'Practice', test: 'Max test', up: '▲ More weight', hold: 'Add reps', down: '▼ Lighter', reset: 'Reset', new: 'Starting load', deload: 'Deload' };
 function schemeText(exId, n, deload) {
   var ex = EX[exId];
   if (deload) return Math.max(1, Math.ceil(n / 2)) + ' easy sets';
@@ -1309,6 +1346,8 @@ var WHY = {
   preacher: { p: 'Biceps loaded hardest at the bottom of the rep, a different part of the curl from the incline curl.' },
   hammer: { p: 'The brachialis and brachioradialis, which add arm and forearm thickness that palms-up curls miss.' },
   shrug: { p: 'Upper traps, which rows and pulldowns only partly train.' },
+  bbshrug: { p: 'Upper traps, as the dumbbell shrug trains them, with room to keep adding weight once the heaviest dumbbells at your gym are too light. Growth follows the muscle and the effort, not the implement.' },
+  csrow: { p: 'Thickness for the lats and mid back, as the dumbbell row trains them, with room to keep adding weight once the heaviest dumbbells at your gym are too light. The chest pad keeps load off the lower back.' },
   wristcurl: { p: 'Forearm flexors through a full stretch. Grip work trains them a little; direct work is what grows them.' },
   revcurl: { p: 'The top of the forearm and the brachioradialis, which make the forearm look thick from the side.' },
   revbb: { p: 'The top of the forearm and the brachioradialis, which make the forearm look thick from the side. The barbell and dumbbell versions train the same muscles, so the one that feels natural, which for you is the barbell, is the better pick: it is the one you will load hard and keep doing.' },
@@ -1372,6 +1411,7 @@ function cardHTML(exId, d) {
     '<div class="ex-head"><div><div class="ex-name">' + esc(ex.n) + '</div><div class="ex-scheme">' + scheme + '</div></div>' +
       (p ? '<span class="chip ' + p.status + '">' + CHIP[p.status] + '</span>' : '') + '</div>' +
     (p ? '<p class="ex-note">' + esc(p.note) + '</p>' : '') +
+    (p && p.swap && !d.deload ? '<div class="row-btns"><button type="button" class="btn sm primary" data-act="gear-swap" data-ex="' + exId + '">Swap to ' + esc(EX[p.swap].n) + ' from now on</button></div>' : '') +
     '<div class="sets"><div class="set-labels"><span>Set</span><span>lb</span><span></span><span>Reps</span><span>RIR</span><span></span></div>' +
       rows.map(function (r, i, all) { return setRowHTML(exId, i, r, all); }).join('') + '</div>' +
     '<div class="ex-actions"><button type="button" class="btn sm" data-act="rmset">− Set</button><button type="button" class="btn sm" data-act="addset">+ Set</button>' +
@@ -1586,6 +1626,22 @@ function todayClick(e) {
   if (act === 'discard-draft') { if (!confirmTap(b)) return; delete drafts[b.dataset.sid]; saveDrafts(); renderToday(); return; }
   if (act === 'use-today') { d = cur(); d.date = todayISO(); d.started = d.date; touch(d); renderToday(); return; }
   if (act === 'unskip') { d = cur(); delete d.skip[b.dataset.ex]; touch(d); relist(d); return; }
+  if (act === 'gear-max') {
+    var mx = Number($('#gear-max').value);
+    if (!(mx >= 20 && mx <= 300)) { toast('Enter a weight between 20 and 300 lb.'); return; }
+    gearSet(function (g) { g.dbMax = mx; }); renderAll(); toast('Heaviest dumbbell set to ' + dbMax() + ' lb.'); return;
+  }
+  if (act === 'gear-swap' || act === 'gear-unswap') {
+    var from = b.dataset.ex, to = DB_ALT[from], on = act === 'gear-swap'; if (!to) return;
+    gearSet(function (g) { if (on) g.subs[from] = to; else delete g.subs[from]; }); applySubs();
+    var a = on ? from : to, z = on ? to : from;   /* today's sheet follows, unless sets are already entered for that lift */
+    d = drafts.__edit ? null : cur();
+    if (d && d.order.indexOf(a) >= 0 && d.order.indexOf(z) < 0 && !d.rows[a].some(function (r) { return r.r !== '' || r.done; })) {
+      d.order[d.order.indexOf(a)] = z; d.n[z] = d.n[a]; d.rows[z] = rowsFor(z, d.n[z], d.deload, d.sid);
+      if (d.skip[a]) d.skip[z] = true; delete d.rows[a]; delete d.n[a]; delete d.skip[a]; if (d.touched) saveDrafts();
+    }
+    renderAll(); toast(on ? EX[to].n + ' replaces ' + EX[from].n + ' from now on.' : EX[from].n + ' is back in the program.'); return;
+  }
   var card = b.closest('[data-card]'); if (!card) return;
   var exId = card.dataset.card; d = cur(); var rows = d.rows[exId]; if (!rows) return;
   if (act === 'done') {
@@ -2139,6 +2195,7 @@ function scaledStarts(p) {
   return out;
 }
 function applyProfile() {
+  applySubs();
   var p = S.meta.profile, owner = isOwner(), key = JSON.stringify(p) + owner;
   if (key === profileKey) return;
   profileKey = key; gen++;
@@ -2388,6 +2445,14 @@ function scheduleHTML(deload, def) {
 }
 
 /* ───────────── Program ───────────── */
+function gearHTML() {
+  var subs = S.meta.gear ? S.meta.gear.subs : {}, keys = Object.keys(subs);
+  return '<h2 class="h-sec">Equipment</h2><div class="card"><label class="small muted" for="gear-max">Heaviest dumbbell at your gym, lb</label>' +
+    '<div class="test-row"><input type="number" inputmode="numeric" id="gear-max" class="field" min="20" max="300" step="5" value="' + dbMax() + '"><button type="button" class="btn" data-act="gear-max">Save</button></div>' +
+    (keys.length ? '<p class="small muted">Swapped because the dumbbells topped out:</p>' + keys.map(function (k) {
+      return '<div class="test-row"><span>' + esc(EX[k].n) + ' → ' + esc(EX[subs[k]].n) + '</span><button type="button" class="btn" data-act="gear-unswap" data-ex="' + k + '">Undo</button></div>';
+    }).join('') : '') + '</div>';
+}
 function renderProgram() {
   if (gateTab('#v-program')) return;
   var el = $('#v-program'), vp = volumePlanned(false), vpa = volumePlanned(true), deload = isDeload(), def = defaultSid();
@@ -2409,7 +2474,9 @@ function renderProgram() {
     '<dt>Two days</dt><dd>A lift you do on two days, like the cable fly on Monday and Friday, is progressed from the same day\'s history, because it comes at a different point in each session and fatigue differs. If that day has no recent record, the other day\'s is used.</dd>' +
     '<dt>Easy days</dt><dd>Tick Easy day before saving when you keep a session light on purpose. It is logged and counts toward your weekly sets, but the next loads come from your last normal session. A past session can be marked from History with Edit.</dd>' +
     '<dt>Other schemes</dt><dd>Everything you log is kept. If you run a lift on a different scheme, say heavy 5s or high-rep sets, the next load is worked out from what that session and your recent sessions show you can do, counting reps in reserve, and brought back to the planned rep range.</dd>' +
+    '<dt>Heaviest dumbbell</dt><dd>No dumbbell lift is ever set above the heaviest dumbbell at your gym. At that weight the load holds and every set is brought to the top of the rep range; reps are not pushed past it. Once every set gets there, the app offers to swap the lift for a version you can keep loading.</dd>' +
     '<dt>Your call</dt><dd>The weight boxes are editable. Whatever you log becomes the basis for next time, and a saved session can be corrected on the History tab.</dd></dl></div>';
+  html += gearHTML();
 
   html += '<h2 class="h-sec">Deload</h2><div class="card"><p class="sub">' + (deload ? 'Deload week is on, through ' + fmtDate(S.meta.deloadUntil, true) + '.' : 'Sessions since the last deload: ' + sinceDeload() + '. The app suggests an easy week after about ' + DELOAD_AFTER + ' sessions. Take it when you feel run down, skip it when you feel good.') + '</p>' +
     '<div class="row-btns"><button type="button" class="btn" data-act="' + (deload ? 'deload-end' : 'deload-start') + '">' + (deload ? 'End deload' : 'Start a deload week') + '</button></div></div>';
