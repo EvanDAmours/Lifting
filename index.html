@@ -617,7 +617,7 @@ function plates(w) {
 function sessById(id) { if (id === 'test') return testSess(); for (var i = 0; i < ROT.length; i++) if (ROT[i].id === id) return ROT[i]; return ROT[0]; }
 
 /* ───────────── State and storage ───────────── */
-var VERSION = '19 Dec 2026, build 79';
+var VERSION = '26 Dec 2026, build 80';
 var LS_KEY = 'liftledger.v1', DRAFT_KEY = 'liftledger.drafts.v1';
 var ISO = /^\d{4}-\d{2}-\d{2}$/, IDRE = /^[A-Za-z0-9_]{1,40}$/;
 /* Exercises that were in an earlier version of the plan, so old log entries still read properly. */
@@ -1103,7 +1103,8 @@ function plan(exId, n, deload, day) {
        progression left; reps are not pushed past the range. After that, a version that loads heavier takes the slot. */
     var cap = dbMax(), alt = DB_ALT[exId];
     if (ex.eq === 'db' && w0 >= cap && (w > cap || status === 'hold')) {
-      var full = last.sets.length >= 2 && last.sets.every(function (s) { return s.w >= cap && s.r >= hi; });
+      var lastAny = hAll.filter(function (e) { return !e.base; }).pop() || last;   /* topping out on either day it appears on counts */
+      var isFull = function (e) { return e.sets.length >= 2 && e.sets.every(function (s) { return s.w >= cap && s.r >= hi; }); }, full = isFull(last) || isFull(lastAny);
       w = cap; status = 'cap'; tg = []; for (i = 0; i < n; i++) tg.push(hi);
       if (full && alt) swap = alt;
       note = full ? 'Every set reached ' + hi + ' with the ' + cap + ' lb dumbbells, the heaviest at your gym, so the load cannot go up here.' +
@@ -2450,9 +2451,12 @@ function gearHTML() {
   var subs = S.meta.gear ? S.meta.gear.subs : {}, keys = Object.keys(subs);
   return '<h2 class="h-sec">Equipment</h2><div class="card"><label class="small muted" for="gear-max">Heaviest dumbbell at your gym, lb</label>' +
     '<div class="test-row"><input type="number" inputmode="numeric" id="gear-max" class="field" min="20" max="300" step="5" value="' + dbMax() + '"><button type="button" class="btn" data-act="gear-max">Save</button></div>' +
-    (keys.length ? '<p class="small muted">Swapped because the dumbbells topped out:</p>' + keys.map(function (k) {
-      return '<div class="test-row"><span>' + esc(EX[k].n) + ' → ' + esc(EX[subs[k]].n) + '</span><button type="button" class="btn" data-act="gear-unswap" data-ex="' + k + '">Undo</button></div>';
-    }).join('') : '') + '</div>';
+    '<p class="small muted">Lifts that move to a version you can keep loading once the dumbbells top out. A swap applies to every day the lift is on, from now on.</p>' +
+    Object.keys(DB_ALT).map(function (k) {
+      var on = subs[k] === DB_ALT[k];
+      return '<div class="test-row"><span>' + (on ? esc(EX[DB_ALT[k]].n) + ' <span class="muted">(was ' + esc(EX[k].n) + ')</span>' : esc(EX[k].n) + ' <span class="muted">→ ' + esc(EX[DB_ALT[k]].n) + '</span>') + '</span>' +
+        '<button type="button" class="btn" data-act="' + (on ? 'gear-unswap' : 'gear-swap') + '" data-ex="' + k + '">' + (on ? 'Undo' : 'Swap') + '</button></div>';
+    }).join('') + '</div>';
 }
 function renderProgram() {
   if (gateTab('#v-program')) return;

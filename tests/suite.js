@@ -409,6 +409,23 @@ T('dumbbells cap at the heaviest the gym has, then swap', async () => {
   await ctx.close();
 });
 
+T('swap the dumbbell row from the Program tab, or after topping out on the other day', async () => {
+  const st = OWNER([
+    sess('2026-11-10', 'backA', [{ ex: 'dbrow', sets: sets(100, [12, 11, 10], 1) }]),
+    sess('2026-11-14', 'backB', [{ ex: 'dbrow', sets: sets(100, [12, 12, 12], 1) }]),
+  ]);
+  const { ctx, page } = await open({ time: '2026-11-17T17:00:00Z', state: st });
+  ok(await page.$('#v-today [data-card="dbrow"] [data-act="gear-swap"]'), 'Tuesday offers the swap after 12s on Saturday');
+  await go(page, 'program');
+  await page.click('#v-program [data-act="gear-swap"][data-ex="dbrow"]'); await page.waitForTimeout(150);
+  eq((await store(page)).meta.gear.subs, { dbrow: 'csrow' }, 'the Program tab swaps it');
+  ok(await page.$('#v-program [data-act="gear-unswap"][data-ex="dbrow"]'), 'and then offers Undo');
+  ok(await page.$('#v-program [data-act="gear-swap"][data-ex="shrug"]'), 'the shrug can be swapped the same way');
+  await go(page, 'today');
+  const cs = await cards(page); ok(cs.indexOf('csrow') >= 0 && cs.indexOf('dbrow') < 0, 'today shows the chest-supported row', cs);
+  await ctx.close();
+});
+
 T('pick the day, then lock in the session', async () => {
   const { ctx, page } = await open();
   const at = t => page.clock.setFixedTime(new Date(t));
