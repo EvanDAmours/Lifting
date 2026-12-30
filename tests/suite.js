@@ -98,7 +98,7 @@ T('weekly sets per muscle match the evidence the Program tab cites', async () =>
   const r1 = x => Math.round((x || 0) * 10) / 10;
   eq([r1(v.main.chest), r1(v.main.back), r1(v.main.side), r1(v.main.rear), r1(v.main.biceps), r1(v.main.triceps)], [18, 19, 10, 10.5, 20, 18], 'upper body: chest, back, side delts, rear delts, biceps, triceps');
   eq([r1(v.all.side), r1(v.all.biceps)], [14, 27.5], 'the optional Thursday adds side delts and biceps');
-  eq([r1(v.main.quads), r1(v.main.hams), r1(v.main.glutes), r1(v.main.calves)], [12, 9, 4.5, 6], 'legs');
+  eq([r1(v.main.quads), r1(v.main.hams), r1(v.main.glutes), r1(v.main.calves)], [12, 10, 7.5, 6], 'legs');
   v.mus.forEach(([k, label, lo, hi]) => ok(r1(v.main[k]) >= lo && r1(v.main[k]) <= hi, label + ' sits inside its ' + lo + '–' + hi + ' target on the six main days', r1(v.main[k])));
   ok(v.main.shoulders === undefined, 'presses are not counted as side-delt work');
 }));
@@ -572,7 +572,7 @@ T('weekly volume bars on the Progress tab', async () => withState([
 T('the Program tab shows the volume table, the schedule and the references', async () => withState([], async page => {
   await go(page, 'program');
   const vol = await page.$$eval('#v-program table.data tbody tr', r => Object.fromEntries(r.map(x => [x.children[0].innerText, x.children[1].innerText])));
-  eq([vol['Side delts'], vol['Rear delts'], vol.Triceps, vol.Hamstrings], ['10', '10.5', '18', '9'], 'volume table');
+  eq([vol['Side delts'], vol['Rear delts'], vol.Triceps, vol.Hamstrings], ['10', '10.5', '18', '10'], 'volume table');
   const refs = await page.$$eval('#v-program ol.refs li', l => l.length); ok(refs >= 25, 'reference list is complete', refs);
   const t = await page.innerText('#v-program');
   ok(/nothing in the program goes above 12 reps/.test(t), 'the 12-rep cap is explained');
